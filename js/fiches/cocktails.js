@@ -366,6 +366,22 @@ export default {
     verifier: false,
   },
 
+  'cocktails-look-like-flowers': {
+    pitch: 'Un virgin floral et fruité : litchi, mûre et fleur de cerisier, allongé à la limonade. Frais, pétillant et joli à voir, pour quelqu’un qui ne boit pas d’alcool mais veut un vrai cocktail.',
+    faits: [['Base', 'Litchi et mûre'], ['Force', 'Sans alcool'], ['Profil', 'Floral, fruité, pétillant'], ['Verre', 'Long drink']],
+    deg: [
+      ['Dans le verre', 'Jus de litchi, purée de mûre, sirop de fleur de cerisier, citron. Shaké, allongé à la limonade, une mûre et une fleur comestible.'],
+      ['Le goût', 'Le litchi et la fleur de cerisier parfument, la mûre donne la couleur et un fruit plus profond, la limonade rend le tout léger.'],
+      ['L’histoire', 'Création de la maison, cousine sans alcool de Death Wants More Death (même litchi, même fleur de cerisier, même mûre).'],
+    ],
+    service: '',
+    tags: ['Floral', 'Litchi', 'Mûre', 'Pétillant', 'Sans alcool'],
+    jauges: [['Douceur', 60], ['Puissance', 0], ['Acidité', 40]],
+    alt: [['La version avec alcool', 'Death Wants More Death'], ['Sans alcool, litchi aussi', 'Nirvana'], ['Sans alcool, plus exotique', 'Cause And Effect']],
+    infos: [['Sans alcool', false]],
+    verifier: false,
+  },
+
   'halloween-death-wants-more-death': {
     pitch: 'Un cocktail au gin Hendrick’s Grand Cabaret, fleur de cerisier et litchi, avec une liqueur de mûre qui coule au fond et fait une couche violet sombre. Floral, fruité, joli à voir.',
     faits: [['Base', 'Gin Hendrick’s Grand Cabaret'], ['Force', 'Moyenne'], ['Profil', 'Floral, fruits rouges'], ['Verre', 'Coupette']],

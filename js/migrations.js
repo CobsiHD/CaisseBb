@@ -467,6 +467,19 @@ async function hotWaterMusic() {
   if (neuve) await store.put('products', { ...neuve });
 }
 
+// ── 19 · Look Like Flowers, un virgin de plus (02/12) ───────
+// Litchi, mûre, fleur de cerisier, citron et limonade : le cousin sans alcool
+// de Death Wants More Death. Il se range après le dernier Sans alcool des
+// Cocktails sur CET iPad, comme les bouteilles de la retouche 16.
+async function lookLikeFlowers() {
+  if (state.products.some((p) => p.id === 'cocktails-look-like-flowers')) return;
+  const neuve = PRODUCTS.find((p) => p.id === 'cocktails-look-like-flowers');
+  if (!neuve) return;
+  const virgins = state.products.filter((p) => p.categoryId === 'cocktails' && (p.sub || '') === 'Sans Alcool');
+  const apres = Math.max(0, ...virgins.map((p) => Number(p.order) || 0));
+  await store.put('products', { ...neuve, order: apres ? Math.round((apres + 0.01) * 100) / 100 : neuve.order });
+}
+
 // Le dernier `rev` doit valoir CATALOG_REV : c'est le niveau qu'une base neuve
 // reçoit d'emblée, et ce qu'elle sauterait ici.
 const MIGRATIONS = [
@@ -488,6 +501,7 @@ const MIGRATIONS = [
   { rev: 16, run: bouteillesDuBar },
   { rev: 17, run: vraisNoms },
   { rev: 18, run: hotWaterMusic },
+  { rev: 19, run: lookLikeFlowers },
 ].filter((m) => m.rev <= CATALOG_REV);
 
 // Applique ce qui manque. À appeler une fois la synchro tentée : avant, les

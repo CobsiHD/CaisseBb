@@ -7,7 +7,7 @@
 // migrations.js, qui importe déjà store.js.
 import { classeCocktail } from './classement.js';
 
-export const CATALOG_REV = 18;
+export const CATALOG_REV = 19;
 
 export const CATEGORIES = [
   {
@@ -1160,6 +1160,51 @@ export const PRODUCTS = [
         {
           "label": "Purée de coco",
           "qty": "1,5 cl"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cocktails-look-like-flowers",
+    "categoryId": "cocktails",
+    "sub": "Sans Alcool",
+    "name": "Look Like Flowers",
+    "variants": [
+      {
+        "label": "",
+        "price": 8.5
+      }
+    ],
+    "options": [],
+    "optionGroups": [],
+    "happyHour": false,
+    "desc": "Jus de Litchi, Purée de Mûre, Sirop de Fleur de Cerisier, Citron, Limonade",
+    "available": true,
+    "order": 23,
+    "recipe": {
+      "technique": "Shake",
+      "verre": "Long drink",
+      "finition": "Allongé à la limonade · une mûre et une fleur comestible",
+      "ingredients": [
+        {
+          "label": "Jus de litchi",
+          "qty": "4 cl"
+        },
+        {
+          "label": "Purée de mûre",
+          "qty": "2 cl"
+        },
+        {
+          "label": "Sirop de fleur de cerisier",
+          "qty": "1,5 cl"
+        },
+        {
+          "label": "Citron",
+          "qty": "2 cl"
+        },
+        {
+          "label": "Limonade",
+          "qty": "TOP"
         }
       ]
     }
