@@ -429,4 +429,20 @@ export default {
     infos: [['Contient du miel', false]],
     verifier: false,
   },
+
+  'hiver-hot-water-music': {
+    pitch: 'Le cocktail tarte aux pommes de l’hiver : rhum épicé, liqueur de mandarine, caramel salé, vanille et jus de pomme, servi sur un gros glaçon. Gourmand et chaleureux, pour quelqu’un qui aime les desserts.',
+    faits: [['Base', 'Rhum Havana Club Spiced'], ['Force', 'Moyenne'], ['Profil', 'Gourmand, épicé'], ['Verre', 'Old Fashioned']],
+    deg: [
+      ['Dans le verre', 'Rhum Havana Club Spiced, liqueur de mandarine, sirop de caramel salé, sirop de vanille, jus de pomme. Shaké, servi sur un gros glaçon.'],
+      ['Le goût', 'Pomme et caramel salé d’abord, la mandarine éclaire, puis les épices et la vanille du rhum en finale.'],
+      ['L’histoire', 'Carte d’hiver. « Hot Water Music » est un recueil de nouvelles de Charles Bukowski, paru en 1983.'],
+    ],
+    service: 'Sur un gros glaçon, en verre court.',
+    tags: ['Gourmand', 'Caramel', 'Pomme', 'Épicé', 'Hiver'],
+    jauges: [['Douceur', 75], ['Puissance', 50], ['Acidité', 10]],
+    alt: [['Gourmand aussi, au cognac', 'Jane'], ['Plus sec, plus fort', 'Old Fashioned'], ['Hiver, plus frais', 'The Laughing Heart']],
+    infos: [['Sirop de caramel salé (à vérifier pour les allergiques au lait)', true]],
+    verifier: false,
+  },
 };

@@ -7,7 +7,7 @@
 // migrations.js, qui importe déjà store.js.
 import { classeCocktail } from './classement.js';
 
-export const CATALOG_REV = 17;
+export const CATALOG_REV = 18;
 
 export const CATEGORIES = [
   {
@@ -3848,6 +3848,52 @@ export const PRODUCTS = [
       ]
     },
     "order": 139
+  },
+  {
+    "id": "hiver-hot-water-music",
+    "categoryId": "hiver",
+    "sub": "Rhum",
+    "name": "Hot Water Music",
+    "variants": [
+      {
+        "label": "",
+        "price": 12
+      }
+    ],
+    "options": [],
+    "optionGroups": [],
+    "happyHour": false,
+    "desc": "Havana Club Spiced, Liqueur de Mandarine, Sirop de Caramel Salé, Sirop de Vanille, Jus de Pomme",
+    "available": true,
+    "printRecipe": true,
+    "recipe": {
+      "technique": "Shake",
+      "verre": "Old Fashioned",
+      "finition": "Sur un gros glaçon",
+      "ingredients": [
+        {
+          "label": "Havana Club Spiced",
+          "qty": "4 cl"
+        },
+        {
+          "label": "Liqueur de mandarine",
+          "qty": "2 cl"
+        },
+        {
+          "label": "Sirop de caramel salé",
+          "qty": "2 cl"
+        },
+        {
+          "label": "Sirop de vanille",
+          "qty": "1 cl"
+        },
+        {
+          "label": "Jus de pomme",
+          "qty": "5 cl"
+        }
+      ]
+    },
+    "order": 140
   },
   {
     "id": "spiritueux-planteray-xo-20th",

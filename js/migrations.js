@@ -457,6 +457,16 @@ async function vraisNoms() {
   if (retouches.length) await store.bulkPut('products', retouches);
 }
 
+// ── 18 · Hot Water Music rejoint la carte d'hiver (02/12) ───
+// Rhum épicé, mandarine, caramel salé, vanille et pomme, sous le titre d'un
+// recueil de nouvelles de Bukowski. On pose la fiche seulement si l'iPad ne
+// l'a pas déjà : rien d'autre de la carte d'hiver ne bouge.
+async function hotWaterMusic() {
+  if (state.products.some((p) => p.id === 'hiver-hot-water-music')) return;
+  const neuve = PRODUCTS.find((p) => p.id === 'hiver-hot-water-music');
+  if (neuve) await store.put('products', { ...neuve });
+}
+
 // Le dernier `rev` doit valoir CATALOG_REV : c'est le niveau qu'une base neuve
 // reçoit d'emblée, et ce qu'elle sauterait ici.
 const MIGRATIONS = [
@@ -477,6 +487,7 @@ const MIGRATIONS = [
   { rev: 15, run: carteAlignee },
   { rev: 16, run: bouteillesDuBar },
   { rev: 17, run: vraisNoms },
+  { rev: 18, run: hotWaterMusic },
 ].filter((m) => m.rev <= CATALOG_REV);
 
 // Applique ce qui manque. À appeler une fois la synchro tentée : avant, les
