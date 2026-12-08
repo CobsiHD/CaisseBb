@@ -11,7 +11,7 @@ import {
 } from '../rangement.js';
 import { addProductToItems, pickTable, saveOrder } from '../note.js';
 import { unsentCount, hasCuisineLines, printTicket } from '../kitchen.js';
-import { visibleCategories, tabAllowed } from '../profile.js';
+import { visibleCategories, tabAllowed, tileAllowed } from '../profile.js';
 
 let selection = [];
 let nav = { level: 'cats', catId: null, group: null };
@@ -124,7 +124,7 @@ function renderGrid() {
 
   // Niveau d'accueil : les touches perso d'abord (elles sont là pour ça),
   // puis les familles.
-  const tiles = [...state.tiles].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const tiles = state.tiles.filter(tileAllowed).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   tiles.forEach((t) => gridEl.append(h('button', {
     class: 'tile custom-tile', style: tileStyle(t.color),
     onclick: () => tapCustom(t),

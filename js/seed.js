@@ -6,8 +6,9 @@
 // ici et pas dans migrations.js pour que store.js puisse le lire sans importer
 // migrations.js, qui importe déjà store.js.
 import { classeCocktail } from './classement.js';
+import { CATEGORIES_22, OPTION_GROUPS_22, PRODUCTS_22 } from './carte22.js';
 
-export const CATALOG_REV = 19;
+export const CATALOG_REV = 20;
 
 export const CATEGORIES = [
   {
@@ -64,7 +65,8 @@ export const CATEGORIES = [
     "name": "Hiver",
     "color": "#A9D4E8",
     "order": 9
-  }
+  },
+  ...CATEGORIES_22,
 ];
 
 // Sous-familles partagées : un produit les référence par id ({ ref: 'sauces' }),
@@ -202,7 +204,8 @@ export const OPTION_GROUPS = [
       }
     ],
     "order": 2
-  }
+  },
+  ...OPTION_GROUPS_22,
 ];
 
 export const PRODUCTS = [
@@ -4999,7 +5002,8 @@ export const PRODUCTS = [
     "desc": "",
     "available": true,
     "order": 164
-  }
+  },
+  ...PRODUCTS_22,
 ];
 
 // Le rangement des cocktails (type, alcools, seconde famille) se déduit de la

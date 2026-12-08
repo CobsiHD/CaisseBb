@@ -19,7 +19,7 @@ export const PROFILES = [
   {
     id: 'bluebird',
     label: 'Bluebird',
-    hint: 'Tous les onglets, toutes les familles.',
+    hint: 'Tous les onglets, toutes les familles du Bluebird.',
     // null = aucun filtrage.
     tabs: null,
     allCategories: true,
@@ -27,7 +27,7 @@ export const PROFILES = [
   {
     id: '22',
     label: 'Le 22',
-    hint: 'Comptoir, Salle (iPad seulement) et Cuisine. Seules les familles cochées « Disponible au 22 ».',
+    hint: 'Comptoir, Salle (iPad seulement) et Cuisine. La carte du 22 et les familles cochées « Disponible au 22 ».',
     tabs: ['home', 'floor', 'cuisine'],
     // Au 22 le téléphone sert au comptoir : on compose, on imprime, on envoie
     // en cuisine. La salle — plan et tables — reste sur l'iPad, où elle est
@@ -60,9 +60,30 @@ export function tabAllowed(view) {
   return !tabs || tabs.includes(view);
 }
 
-/** Le Bluebird voit tout ; le 22 ne voit que les familles cochées. */
+/**
+ * Le Bluebird voit tout sauf la carte du 22 (`seul22`) ; le 22 ne voit que les
+ * familles cochées « Disponible au 22 » — les siennes, et la Cuisine partagée.
+ */
 export function categoryAllowed(cat) {
-  return profile().allCategories || !!cat?.au22;
+  if (profile().allCategories) return !cat?.seul22;
+  return !!cat?.au22;
+}
+
+/** Une tuile perso ne sort que là où l'on vend ce qu'elle ouvre. */
+export function tileAllowed(t) {
+  const catId = t?.productId
+    ? state.products.find((p) => p.id === t.productId)?.categoryId
+    : t?.categoryId;
+  if (!catId) return true;
+  return categoryAllowed(state.categories.find((c) => c.id === catId));
+}
+
+// L'agencement des tuiles d'accueil, un par bar : le 22 range ses familles
+// sans déplacer celles du Bluebird (la Cuisine, partagée, a une place dans
+// chacun). Ces réglages se synchronisent : tous les iPads du 22 partagent le sien.
+export const SLOT_SETTINGS = ['homeSlots', 'homeSlots-22'];
+export function slotSetting() {
+  return profile().allCategories ? 'homeSlots' : 'homeSlots-22';
 }
 
 /** Les familles à proposer sur les pavés de touches de cet appareil. */

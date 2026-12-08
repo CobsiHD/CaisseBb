@@ -5,6 +5,7 @@
 // n'en montrent rien — toucher une touche doit toujours ajouter à la note, et
 // rien d'autre.
 import { state, money } from './state.js';
+import { visibleCategories } from './profile.js';
 import { h, clear, modal } from './ui.js';
 
 function priceText(p) {
@@ -45,7 +46,7 @@ export function renderMenu(container) {
     h('div', { class: 'menu-hh' }, `Bluebird’s Hour · ${hh?.from || '17h'}–${hh?.to || '21h'} · 1 acheté = 1 offert`),
   ));
 
-  for (const cat of state.categories) {
+  for (const cat of visibleCategories()) {
     const prods = state.products.filter((p) => p.categoryId === cat.id && p.available !== false);
     if (!prods.length) continue;
     const block = h('section', { class: 'menu-cat' },

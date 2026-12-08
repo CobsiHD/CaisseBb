@@ -18,6 +18,7 @@ import * as store from './store.js';
 import { state, reloadCatalog, reloadTiles } from './state.js';
 import { CATEGORIES, PRODUCTS, OPTION_GROUPS, CATALOG_REV } from './seed.js';
 import { classeCocktail } from './classement.js';
+import { CATEGORIES_22, OPTION_GROUPS_22, PRODUCTS_22 } from './carte22.js';
 
 const KEY = 'catalogRev';
 
@@ -480,6 +481,28 @@ async function lookLikeFlowers() {
   await store.put('products', { ...neuve, order: apres ? Math.round((apres + 0.01) * 100) / 100 : neuve.order });
 }
 
+// ── 20 · La carte du 22 entre en caisse (08/12) ─────────────
+// D'après menu-1164.pdf : dix familles marquées « seulement au 22 » (le
+// Bluebird ne les voit pas), sept sous-familles partagées (diluant, tonic,
+// softs des bouteilles, sirops, Red Bull, Jägerbomb, pinte des formules) et
+// leurs 249 touches. Tout porte un id en `22-` : on ne pose que ce qui manque,
+// une famille ou une touche déjà retouchée sur un iPad garde ses réglages.
+// Les familles prennent rang après la dernière du Bluebird.
+async function carteDu22() {
+  const groupes = new Set((state.optionGroups || []).map((g) => g.id));
+  const nouveauxGroupes = OPTION_GROUPS_22.filter((g) => !groupes.has(g.id));
+  if (nouveauxGroupes.length) await store.bulkPut('optiongroups', nouveauxGroupes.map((g) => ({ ...g })));
+
+  const familles = new Set(state.categories.map((c) => c.id));
+  let rang = Math.max(0, ...state.categories.map((c) => Number(c.order) || 0));
+  const nouvellesFamilles = CATEGORIES_22.filter((c) => !familles.has(c.id)).map((c) => ({ ...c, order: ++rang }));
+  if (nouvellesFamilles.length) await store.bulkPut('categories', nouvellesFamilles);
+
+  const deja = new Set(state.products.map((p) => p.id));
+  const nouvelles = PRODUCTS_22.filter((p) => !deja.has(p.id));
+  if (nouvelles.length) await store.bulkPut('products', nouvelles.map((p) => ({ ...p })));
+}
+
 // Le dernier `rev` doit valoir CATALOG_REV : c'est le niveau qu'une base neuve
 // reçoit d'emblée, et ce qu'elle sauterait ici.
 const MIGRATIONS = [
@@ -502,6 +525,7 @@ const MIGRATIONS = [
   { rev: 17, run: vraisNoms },
   { rev: 18, run: hotWaterMusic },
   { rev: 19, run: lookLikeFlowers },
+  { rev: 20, run: carteDu22 },
 ].filter((m) => m.rev <= CATALOG_REV);
 
 // Applique ce qui manque. À appeler une fois la synchro tentée : avant, les

@@ -11,7 +11,7 @@ import {
 import { unsentCount, hasCuisineLines, printTicket } from './kitchen.js';
 import { addProductToItems } from './note.js';
 import { groupsEditor, optionLabel } from './options.js';
-import { visibleCategories } from './profile.js';
+import { visibleCategories, tileAllowed, slotSetting } from './profile.js';
 
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
 
@@ -87,7 +87,7 @@ function bump(item, d) {
 // même nombre de colonnes sur tous les écrans, mais l'agencement se relit
 // pareil, trous compris.
 export const slotKey = (kind, id) => `${kind}:${id}`;
-const savedSlots = () => state.settings.homeSlots || {};
+const savedSlots = () => state.settings[slotSetting()] || {};
 
 // Range les clés dans une grille à trous : chacune à sa place enregistrée, les
 // nouvelles venues (famille créée depuis un autre iPad) aux premières places
@@ -133,8 +133,8 @@ export function slotsOf(grid) {
 // la seule grille qu'on vient de ranger effacerait toutes les autres.
 async function saveGrid(grid) {
   const slots = { ...savedSlots(), ...slotsOf(grid) };
-  state.settings.homeSlots = slots;
-  await store.setSetting('homeSlots', slots);
+  state.settings[slotSetting()] = slots;
+  await store.setSetting(slotSetting(), slots);
 }
 
 // ── Dashboard / produits (droite) ────────────────────────────
@@ -180,7 +180,7 @@ function renderCats() {
       editMode ? h('span', { class: 'tedit' }, '⠿') : null,
       h('span', { class: 'tcount' }, `${count}`), h('div', { class: 'tt' }, c.name)));
   }
-  for (const t of state.tiles) {
+  for (const t of state.tiles.filter(tileAllowed)) {
     rendus.set(slotKey('tile', t.id), () => h('button', { class: 'tile custom-tile', style: tileStyle(t.color),
       onclick: editMode ? null : () => tapCustom(t) },
       editMode ? h('span', { class: 'tedit' }, '⠿') : null,

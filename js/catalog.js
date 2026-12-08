@@ -5,6 +5,7 @@ import { h, clear, toast, modal, field, confirmDialog } from './ui.js';
 import * as store from './store.js';
 import { requirePin } from './app.js';
 import { colorPicker } from './pos.js';
+import { SLOT_SETTINGS } from './profile.js';
 import { isCuisineProduct } from './kitchen.js';
 import { groupsEditor, manageLibrary } from './options.js';
 import { renderFiches, montrerFiche } from './fiches.js';
@@ -73,7 +74,7 @@ function renderGestion(container, seg) {
   for (const cat of state.categories) {
     const prods = state.products.filter((p) => p.categoryId === cat.id);
     if (!prods.length) continue;
-    const block = h('div', { class: 'cat-block' }, h('h3', { class: 'cat-title' }, cat.name));
+    const block = h('div', { class: 'cat-block' }, h('h3', { class: 'cat-title' }, cat.seul22 ? `${cat.name} · Le 22` : cat.name));
     let lastSub = null;
     for (const p of prods) {
       if (p.sub !== lastSub) { block.append(h('div', { class: 'eyebrow', style: 'margin:14px 0 8px' }, p.sub)); lastSub = p.sub; }
@@ -349,11 +350,13 @@ async function editProduct(p, container) {
   // Une touche qui change de famille oublie sa place : celle-ci valait dans
   // l'ancienne grille, et posée telle quelle dans la nouvelle elle y creuserait
   // des cases vides, jusqu'à pousser la famille sur une deuxième page.
-  const slots = state.settings.homeSlots || {};
-  if (!isNew && p.categoryId !== categoryId && `prod:${p.id}` in slots) {
-    const { [`prod:${p.id}`]: _, ...reste } = slots;
-    state.settings.homeSlots = reste;
-    await store.setSetting('homeSlots', reste);
+  for (const cle of SLOT_SETTINGS) {
+    const slots = state.settings[cle] || {};
+    if (!isNew && p.categoryId !== categoryId && `prod:${p.id}` in slots) {
+      const { [`prod:${p.id}`]: _, ...reste } = slots;
+      state.settings[cle] = reste;
+      await store.setSetting(cle, reste);
+    }
   }
   await reloadCatalog();
   dessiner(container);

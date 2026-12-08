@@ -11,6 +11,7 @@ import { state, reloadCatalog, money } from './state.js';
 import { h, clear, toast, modal, field } from './ui.js';
 import * as store from './store.js';
 import { requirePin } from './app.js';
+import { visibleCategories } from './profile.js';
 import cocktails from './fiches/cocktails.js';
 import spiritueuxBruns from './fiches/spiritueux-bruns.js';
 import spiritueuxBlancs from './fiches/spiritueux-blancs.js';
@@ -51,7 +52,7 @@ export function montrerFiche(id) { selection = id; recherche = ''; famille = 'to
 /** Dessine le mode Fiches sous la barre de l'onglet. */
 export function renderFiches(container) {
   clear(container);
-  const cats = state.categories.filter((c) => state.products.some((p) => p.categoryId === c.id));
+  const cats = visibleCategories().filter((c) => state.products.some((p) => p.categoryId === c.id));
   const catDe = (p) => state.categories.find((c) => c.id === p.categoryId);
 
   const input = h('input', {
