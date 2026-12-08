@@ -503,6 +503,49 @@ async function carteDu22() {
   if (nouvelles.length) await store.bulkPut('products', nouvelles.map((p) => ({ ...p })));
 }
 
+// ── 21 · La carte du 22 se range en dossiers (08/12) ────────
+// Spiritueux › Gin › Hendrick's, Bières › Pressions… : les sous-familles
+// deviennent des dossiers (familles à parent, voir dossiers.js). Le tonic se
+// règle sur le dossier Gin, le diluant sur Rhums, Tequilas, Whiskies et
+// Cognacs, les deux softs sur la famille Bouteilles : on les retire des
+// touches, qui les héritent. Une touche que le comptoir a déjà déplacée
+// ailleurs que sa famille d'origine reste où on l'a mise.
+async function dossiersDu22() {
+  const deja = new Set(state.categories.map((c) => c.id));
+  let rang = Math.max(0, ...state.categories.map((c) => Number(c.order) || 0));
+  const neufs = CATEGORIES_22.filter((c) => c.parent && !deja.has(c.id)).map((c) => ({ ...c, order: ++rang }));
+  if (neufs.length) await store.bulkPut('categories', neufs);
+
+  const bouteilles = state.categories.find((c) => c.id === '22-bouteilles');
+  if (bouteilles && !(bouteilles.optionGroups || []).some((g) => g?.ref === '22-softs-bouteille')) {
+    await store.put('categories', { ...bouteilles, optionGroups: [...(bouteilles.optionGroups || []), { ref: '22-softs-bouteille' }] });
+  }
+
+  const parId = new Map(CATEGORIES_22.map((c) => [c.id, c]));
+  const racine = (id) => { let c = parId.get(id); for (let i = 0; c?.parent && i < 12; i++) c = parId.get(c.parent); return c?.id ?? id; };
+  const herite = (id) => {
+    const refs = new Set();
+    for (let c = parId.get(id), i = 0; c && i < 12; c = parId.get(c.parent), i++) {
+      for (const g of c.optionGroups || []) if (g?.ref) refs.add(g.ref);
+    }
+    return refs;
+  };
+
+  const retouches = [];
+  for (const neuve of PRODUCTS_22) {
+    const sur = state.products.find((p) => p.id === neuve.id);
+    if (!sur) continue;
+    const range = sur.categoryId === racine(neuve.categoryId) && neuve.categoryId !== sur.categoryId;
+    const categoryId = range ? neuve.categoryId : sur.categoryId;
+    const refs = herite(categoryId);
+    const groupes = (sur.optionGroups || []).filter((g) => !(g?.ref && refs.has(g.ref)));
+    if (range || groupes.length !== (sur.optionGroups || []).length) {
+      retouches.push({ ...sur, categoryId, optionGroups: groupes });
+    }
+  }
+  if (retouches.length) await store.bulkPut('products', retouches);
+}
+
 // Le dernier `rev` doit valoir CATALOG_REV : c'est le niveau qu'une base neuve
 // reçoit d'emblée, et ce qu'elle sauterait ici.
 const MIGRATIONS = [
@@ -526,6 +569,7 @@ const MIGRATIONS = [
   { rev: 18, run: hotWaterMusic },
   { rev: 19, run: lookLikeFlowers },
   { rev: 20, run: carteDu22 },
+  { rev: 21, run: dossiersDu22 },
 ].filter((m) => m.rev <= CATALOG_REV);
 
 // Applique ce qui manque. À appeler une fois la synchro tentée : avant, les

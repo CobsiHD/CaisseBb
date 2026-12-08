@@ -16,13 +16,14 @@ const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
 // ── Familles ─────────────────────────────────────────────────
-export const CATEGORIES_22 = [
+const RACINES_22 = [
   { id: '22-happy-hour', name: 'Happy Hour', color: '#EC93A6' },
   { id: '22-cocktails', name: 'Cocktails', color: '#F0B94A' },
   { id: '22-bieres', name: 'Bières', color: '#E8D27A' },
   { id: '22-shooters', name: 'Shooters', color: '#C9A8F2' },
   { id: '22-spiritueux', name: 'Spiritueux', color: '#F2986A' },
-  { id: '22-bouteilles', name: 'Bouteilles', color: '#3A404B' },
+  // Chaque bouteille demande ses deux softs : réglé une fois sur la famille.
+  { id: '22-bouteilles', name: 'Bouteilles', color: '#3A404B', optionGroups: [{ ref: '22-softs-bouteille' }] },
   { id: '22-vins', name: 'Vins & Champagne', color: '#B9D86E' },
   { id: '22-softs', name: 'Softs', color: '#8DB8F2' },
   { id: '22-apero', name: 'Planches & formules', color: '#5CC8A8', cuisine: true },
@@ -399,28 +400,73 @@ const PRODUITS = {
   },
 };
 
-// Toute bouteille vient avec ses deux softs.
-const AVEC_SOFTS = '22-bouteilles';
+// ── Dossiers ─────────────────────────────────────────────────
+// Dans ces familles, chaque sous-famille d'au moins deux touches devient un
+// dossier ; une touche seule reste à la racine (un dossier d'une touche coûte
+// un geste pour rien). Les enchaînements se règlent sur le dossier : le tonic
+// sur Gin, le diluant sur les alcools bruns et la tequila.
+const EN_DOSSIERS = ['22-spiritueux', '22-bieres', '22-bouteilles', '22-vins', '22-softs'];
+const REGLAGE_DOSSIER = {
+  '22-spiritueux': {
+    'Gin tonic': { name: 'Gin', color: '#5CC8A8', chaine: '22-tonic' },
+    'Rhums': { color: '#F0B94A', chaine: '22-diluant' },
+    'Tequilas': { color: '#B9D86E', chaine: '22-diluant' },
+    'Whiskies': { color: '#F2986A', chaine: '22-diluant' },
+    'Vodkas': { color: '#8DB8F2' },
+    'Cognacs': { color: '#EC93A6', chaine: '22-diluant' },
+    'Liqueurs': { color: '#C9A8F2' },
+    'Apéritifs': { color: '#E8D27A' },
+  },
+  '22-bieres': { 'Pressions': { color: '#E8D27A' }, 'Bouteilles': { color: '#F2986A' }, 'Sans alcool 0°': { color: '#8DB8F2' } },
+  '22-vins': { 'Blancs': { color: '#E8D27A' }, 'Rouges': { color: '#EC93A6' }, 'Rosés': { color: '#F2986A' }, 'Champagnes': { color: '#A9D4E8' } },
+  '22-softs': { 'Sirops': { color: '#EC93A6' }, 'Sodas': { color: '#8DB8F2' }, 'Schweppes premium': { color: '#E8D27A' } },
+};
+// Dans le dossier Gin, une marque d'au moins deux gins a son propre dossier.
+const MARQUES_GIN = ['Hendrick\'s', 'Malfy', 'June', 'Tanqueray', 'Bombay', 'Après 92'];
+const COULEUR_MARQUE = '#A9D4E8';
 
 function construire() {
   const out = [];
+  const dossiers = [];
   const vus = new Set();
   let rang = 10000;
-  for (const [categoryId, subs] of Object.entries(PRODUITS)) {
+  let rangDossier = 200;
+  const dossier = (id, name, parent, extra = {}) => {
+    if (!dossiers.some((d) => d.id === id)) dossiers.push({ id, name, parent, order: rangDossier++, ...extra });
+    return id;
+  };
+
+  for (const [famille, subs] of Object.entries(PRODUITS)) {
     for (const [sub, lignes] of Object.entries(subs)) {
+      // Où vont les touches de cette sous-famille.
+      let ici = famille;
+      let chaine = null;
+      if (EN_DOSSIERS.includes(famille) && sub && lignes.length >= 2) {
+        const r = REGLAGE_DOSSIER[famille]?.[sub] || {};
+        chaine = r.chaine || null;
+        ici = dossier(`${famille}-${slug(sub)}`, r.name || sub, famille,
+          { ...(r.color ? { color: r.color } : {}), ...(chaine ? { optionGroups: [{ ref: chaine }] } : {}) });
+      }
+      const marques = sub === 'Gin tonic'
+        ? MARQUES_GIN.filter((m) => lignes.filter(([n]) => n.startsWith(m)).length >= 2) : [];
+
       for (const [name, prix, desc = '', extra = {}] of lignes) {
-        let id = `${categoryId}-${slug(sub ? `${sub} ${name}` : name)}`;
+        // L'id garde l'ancienne écriture (famille + sous-famille + nom) : ces
+        // fiches sont déjà en service, ranger n'est pas renommer.
+        let id = `${famille}-${slug(sub ? `${sub} ${name}` : name)}`;
         while (vus.has(id)) id += '-2';
         vus.add(id);
-        const groupes = [...(extra.optionGroups || [])];
-        if (categoryId === AVEC_SOFTS) groupes.push({ ref: '22-softs-bouteille' });
+        const marque = marques.find((m) => name.startsWith(m));
+        const categoryId = marque ? dossier(`${ici}-${slug(marque)}`, marque, ici, { color: COULEUR_MARQUE }) : ici;
+        // Ce que le dossier enchaîne ne se répète pas sur la touche.
+        const groupes = (extra.optionGroups || []).filter((g) => !(chaine && g.ref === chaine));
         const fiche = {
           id, categoryId, sub, name,
           variants: v(prix),
           options: [],
           optionGroups: groupes,
           happyHour: false,   // le 1+1 est celui du Bluebird ; le Happy Hour du 22 a ses propres prix
-          desc: categoryId === AVEC_SOFTS && !desc ? '2 softs offerts' : desc,
+          desc: famille === '22-bouteilles' && !desc ? '2 softs offerts' : desc,
           available: true,
           order: rang++,
         };
@@ -430,7 +476,10 @@ function construire() {
       }
     }
   }
-  return out;
+  return { produits: out, dossiers };
 }
 
-export const PRODUCTS_22 = construire();
+const CONSTRUIT = construire();
+export const PRODUCTS_22 = CONSTRUIT.produits;
+/** Les familles du 22 (racines) puis leurs dossiers. */
+export const CATEGORIES_22 = [...RACINES_22, ...CONSTRUIT.dossiers];

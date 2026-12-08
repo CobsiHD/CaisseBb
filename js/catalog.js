@@ -6,6 +6,7 @@ import * as store from './store.js';
 import { requirePin } from './app.js';
 import { colorPicker } from './pos.js';
 import { SLOT_SETTINGS } from './profile.js';
+import { treeOrder, catPath } from './dossiers.js';
 import { isCuisineProduct } from './kitchen.js';
 import { groupsEditor, manageLibrary } from './options.js';
 import { renderFiches, montrerFiche } from './fiches.js';
@@ -71,10 +72,10 @@ function renderGestion(container, seg) {
   ));
 
   const wrap = h('div', { class: 'catalog' });
-  for (const cat of state.categories) {
+  for (const { cat } of treeOrder()) {
     const prods = state.products.filter((p) => p.categoryId === cat.id);
     if (!prods.length) continue;
-    const block = h('div', { class: 'cat-block' }, h('h3', { class: 'cat-title' }, cat.seul22 ? `${cat.name} · Le 22` : cat.name));
+    const block = h('div', { class: 'cat-block' }, h('h3', { class: 'cat-title' }, cat.seul22 || cat.id.startsWith('22-') ? `${catPath(cat.id)} · Le 22` : catPath(cat.id)));
     let lastSub = null;
     for (const p of prods) {
       if (p.sub !== lastSub) { block.append(h('div', { class: 'eyebrow', style: 'margin:14px 0 8px' }, p.sub)); lastSub = p.sub; }
@@ -256,7 +257,7 @@ async function editProduct(p, container) {
 
   const name = h('input', { class: 'input', value: p.name, placeholder: 'Nom du produit' });
   const catSel = h('select', { class: 'input', onchange: () => { newCatWrap.hidden = catSel.value !== '__new__'; } },
-    state.categories.map((c) => h('option', { value: c.id, selected: c.id === p.categoryId }, c.name)),
+    treeOrder().map(({ cat: c }) => h('option', { value: c.id, selected: c.id === p.categoryId }, catPath(c.id))),
     h('option', { value: '__new__' }, '＋ Nouvelle catégorie…'));
   const newCatName = h('input', { class: 'input', placeholder: 'Nom de la nouvelle catégorie' });
   const newCatColor = colorPicker('#4FA3C7');
@@ -268,7 +269,7 @@ async function editProduct(p, container) {
   const rangement = classFields(p, p.categoryId);
   const aussi = h('select', { class: 'input' },
     h('option', { value: '' }, 'Aucune'),
-    state.categories.map((c) => h('option', { value: c.id, selected: (p.aussi || [])[0] === c.id }, c.name)));
+    treeOrder().map(({ cat: c }) => h('option', { value: c.id, selected: (p.aussi || [])[0] === c.id }, catPath(c.id))));
   const desc = h('input', { class: 'input', value: p.desc || '', placeholder: 'Composition / description (optionnel)' });
 
   const variantsBox = h('div', { class: 'field' }, p.variants.map(variantRow));

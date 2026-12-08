@@ -13,6 +13,9 @@ import { state } from './state.js';
 import { h } from './ui.js';
 import { catColor, tileStyle } from './pos.js';
 import { TYPES, ALCOOLS, ALCOOL_COLORS } from './classement.js';
+import { childFolders, deepProducts, ancestors, catById } from './dossiers.js';
+
+export { childFolders, deepProducts };
 
 export const inFamily = (p, catId) => p.categoryId === catId || (p.aussi || []).includes(catId);
 export const familyProducts = (catId) => state.products.filter((p) => inFamily(p, catId));
@@ -52,7 +55,10 @@ export function groupsOf(catId) {
 // Une petite famille (la carte d'hiver, quatre touches) tient déjà sur une
 // page : lui ajouter un étage ne ferait que coûter une touche de plus.
 const TIENT_SUR_UNE_PAGE = 12;
+// Une famille rangée en dossiers n'a plus de rangements automatiques : c'est
+// le patron qui a dit où va chaque touche, on ne range pas par-dessus.
 export function hasGroups(catId) {
+  if (childFolders(catId).length) return false;
   if (familyProducts(catId).length <= TIENT_SUR_UNE_PAGE) return false;
   return groupsOf(catId).reduce((n, s) => n + s.items.length, 0) >= 2;
 }
@@ -81,7 +87,9 @@ export function eyebrow(p, g, catId) {
   const alcools = alcoolsOf(p);
   if (g?.key === 'alcool') { if (typeOf(p)) parts.push(typeOf(p)); }
   else if (alcools.length) parts.push(alcools.join(' · '));
-  else if (g?.key !== 'type' && typeOf(p)) parts.push(typeOf(p));
+  // Rangée dans un dossier, son ancienne sous-famille ne dit rien de plus
+  // que le dossier lui-même (« Gin tonic » dans Gin › Hendrick's).
+  else if (g?.key !== 'type' && typeOf(p) && !catById(p.categoryId)?.parent) parts.push(typeOf(p));
   if (catId && p.categoryId !== catId && g?.key !== 'carte') parts.push(catName(p.categoryId));
   return parts.join(' · ');
 }
@@ -99,6 +107,25 @@ export function productTileParts(p, g, catId, money) {
     h('div', { class: 'tt' }, p.name),
     h('div', { class: 'tp' }, prices(p, money)),
   ];
+}
+
+/** Ce qu'un dossier contient de vendable, sous-dossiers compris. */
+export const folderCount = (catId) => deepProducts(catId).filter((p) => p.available !== false).length;
+
+const ICONE_DOSSIER = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+
+/**
+ * La tuile d'un dossier : son nom, une icône de dossier et ce qu'il contient.
+ * `extra` complète les attributs (dataset, style d'édition…).
+ */
+export function folderTile(cat, onclick, extra = {}, editMode = false) {
+  const n = folderCount(cat.id);
+  return h('button', {
+    class: 'tile folder-tile', style: tileStyle(catColor(cat.id)), onclick, ...extra,
+  },
+    editMode ? h('span', { class: 'tedit' }, '⠿') : null,
+    h('div', { class: 'te folder-head' }, h('span', { html: ICONE_DOSSIER }), h('span', {}, `${n} touche${n > 1 ? 's' : ''}`)),
+    h('div', { class: 'tt' }, cat.name));
 }
 
 /** Une tuile de rangement. */
@@ -139,12 +166,17 @@ function toutVoir(catId, onPick) {
     h('div', { class: 'tt' }, 'Tout voir'));
 }
 
-/** Le fil en haut de la grille : ‹ Familles / Cocktails / Créations. */
+/** Le fil en haut de la grille : ‹ Familles / Spiritueux / Gin / Hendrick's. */
 export function crumbs(nav, go) {
   const out = [h('button', { class: 'chip crumb', onclick: () => go({ level: 'cats', catId: null, group: null, page: 0 }) }, '‹ Familles')];
   if (!nav.catId) return out;
   const groupes = hasGroups(nav.catId);
   const surFamille = nav.level === 'groups' || !groupes;
+  // Chaque étage traversé reste touchable : on remonte d'un coup au Gin
+  // depuis Hendrick's sans repasser par les Spiritueux.
+  for (const c of ancestors(nav.catId).slice(0, -1)) {
+    out.push(h('button', { class: 'chip crumb', onclick: () => go(enterFamily(c.id)) }, c.name));
+  }
   out.push(h('button', {
     class: `chip crumb ${surFamille ? 'active' : ''}`,
     onclick: () => go(enterFamily(nav.catId)),

@@ -472,6 +472,9 @@ span.chip.crumb { cursor: default; }
 /* Cinq tuiles de front : le nom doit tenir sans se couper en plein mot. */
 .group-tile .tt { font-size: 21px; overflow-wrap: break-word; }
 .tile .tcount { align-self: flex-start; font-size: 13px; font-weight: 700; background: rgba(0,0,0,.16); padding: 3px 10px; border-radius: 999px; }
+/* Dossier : une icône et ce qu'il contient, au-dessus du nom. */
+.tile .folder-head { display: flex; align-items: center; gap: 6px; }
+.tile .folder-head svg { display: block; flex: none; }
 .tile.neutre { background: var(--ink-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
 .tile.neutre .tcount { background: rgba(255,255,255,.1); }
 

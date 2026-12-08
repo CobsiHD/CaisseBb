@@ -6,6 +6,7 @@
 // rien d'autre.
 import { state, money } from './state.js';
 import { visibleCategories } from './profile.js';
+import { deepProducts, rootIdOf } from './dossiers.js';
 import { h, clear, modal } from './ui.js';
 
 function priceText(p) {
@@ -47,7 +48,9 @@ export function renderMenu(container) {
   ));
 
   for (const cat of visibleCategories()) {
-    const prods = state.products.filter((p) => p.categoryId === cat.id && p.available !== false);
+    // Ses dossiers compris, dans l'ordre de l'arbre ; un produit montré ici
+    // seulement par « aussi dans » reste dans sa propre famille, comme avant.
+    const prods = deepProducts(cat.id).filter((p) => rootIdOf(p.categoryId) === cat.id && p.available !== false);
     if (!prods.length) continue;
     const block = h('section', { class: 'menu-cat' },
       h('h2', {}, cat.name),

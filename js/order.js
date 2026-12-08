@@ -5,7 +5,7 @@
 import { state, money, lineUnit, lineTotal, lineBilledQty, openOrdersForTable, tableLabel } from './state.js';
 import { h, clear, toast } from './ui.js';
 import { catColor, paginate, tileStyle } from './pos.js';
-import { familyProducts, enterFamily, productsIn, prodColor, productTileParts, groupPage, crumbs } from './rangement.js';
+import { enterFamily, productsIn, prodColor, productTileParts, groupPage, crumbs, childFolders, deepProducts, folderTile } from './rangement.js';
 import { optionLabel } from './options.js';
 import {
   tableEl, placeLabel, orderSum, saveOrder, newOrder, ensureOrder,
@@ -159,9 +159,9 @@ function renderCats() {
   const grid = h('div', { class: 'tile-grid' });
   rightEl.append(grid);
 
-  const cats = visibleCategories().filter((c) => familyProducts(c.id).length);
+  const cats = visibleCategories().filter((c) => deepProducts(c.id).length);
   const tiles = cats.map((c) => {
-    const count = familyProducts(c.id).filter((p) => p.available !== false).length;
+    const count = deepProducts(c.id).filter((p) => p.available !== false).length;
     return h('button', { class: 'tile cat-tile', style: tileStyle(catColor(c.id)), onclick: () => go(enterFamily(c.id)) },
       h('span', { class: 'tcount' }, `${count}`),
       h('div', { class: 'tt' }, c.name));
@@ -176,11 +176,14 @@ function renderProducts() {
   const grid = h('div', { class: 'tile-grid' });
   rightEl.append(grid);
 
+  // Les dossiers d'abord : Gin › Hendrick's s'ouvre comme une famille.
+  const dossiers = nav.group ? [] : childFolders(nav.catId).filter((f) => deepProducts(f.id).length)
+    .map((f) => folderTile(f, () => go(enterFamily(f.id))));
   const tiles = productsIn(nav.catId, nav.group).map((p) => h('button', {
     class: `tile prod-tile ${p.available === false ? 'unavail' : ''}`, style: tileStyle(prodColor(p)),
     onclick: () => p.available !== false && quickAdd(p),
   }, productTileParts(p, nav.group, nav.catId, money)));
-  paginate(grid, tiles, pager, nav);
+  paginate(grid, [...dossiers, ...tiles], pager, nav);
 }
 
 // ── Ajout / configuration ────────────────────────────────────

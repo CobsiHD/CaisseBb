@@ -95,7 +95,15 @@ export function topProduits(notes, n = 10) {
 
 /** Le chiffre par famille. Un produit retiré de la carte tombe dans « Hors carte ». */
 export function parFamille(notes, products, categories) {
-  const famille = new Map(products.map((p) => [p.id, p.categoryId]));
+  // Un dossier compte dans la famille de l'accueil où il est rangé : le
+  // tableau de bord parle de Spiritueux, pas de Hendrick's.
+  const parId = new Map(categories.map((c) => [c.id, c]));
+  const racine = (id) => {
+    let c = parId.get(id);
+    for (let i = 0; c?.parent && parId.has(c.parent) && i < 12; i++) c = parId.get(c.parent);
+    return c?.id ?? id;
+  };
+  const famille = new Map(products.map((p) => [p.id, racine(p.categoryId)]));
   const nom = new Map(categories.map((c) => [c.id, c.name]));
   const m = new Map();
   for (const o of notes) for (const it of o.items) {

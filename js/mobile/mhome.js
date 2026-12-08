@@ -7,11 +7,16 @@ import { state, money, lineUnit, lineTotal, tableLabel } from '../state.js';
 import { h, clear, toast } from '../ui.js';
 import { catColor, tileStyle } from '../pos.js';
 import {
-  familyProducts, enterFamily, hasGroups, productsIn, prodColor, productTileParts, groupPage, groupLabel,
+  enterFamily, hasGroups, productsIn, prodColor, productTileParts, groupPage, groupLabel,
+  childFolders, deepProducts, folderTile,
 } from '../rangement.js';
+import { catById, catPath } from '../dossiers.js';
+
+// Les dossiers d'une famille, ceux qui ont de quoi vendre.
+const dossiersDe = (catId) => childFolders(catId).filter((f) => deepProducts(f.id).length);
 import { addProductToItems, pickTable, saveOrder } from '../note.js';
 import { unsentCount, hasCuisineLines, printTicket } from '../kitchen.js';
-import { visibleCategories, tabAllowed, tileAllowed } from '../profile.js';
+import { visibleCategories, tabAllowed, tileAllowed, categoryAllowed } from '../profile.js';
 
 let selection = [];
 let nav = { level: 'cats', catId: null, group: null };
@@ -52,16 +57,20 @@ function renderTop() {
 
 // La flèche recule d'un cran : des produits vers les rangements de la famille
 // (si elle en a), des rangements vers les familles.
+// D'un dossier, elle remonte à son parent (Hendrick's → Gin → Spiritueux).
 function retourFamilles() {
+  const parent = catById(nav.catId)?.parent;
   nav = nav.level === 'products' && hasGroups(nav.catId)
     ? { level: 'groups', catId: nav.catId, group: null }
+    : parent ? enterFamily(parent)
     : { level: 'cats', catId: null, group: null };
   renderTop(); renderSub(); renderGrid();
 }
 function entre(n) { nav = n; renderTop(); renderSub(); renderGrid(); }
 // Sous-titre : « Cocktails » sur la page des rangements, « Cocktails › Créations » dedans.
 function fil(cat) {
-  return nav.level === 'products' && hasGroups(nav.catId) ? `${cat.name} › ${groupLabel(nav.group)}` : cat.name;
+  const chemin = catPath(cat.id);
+  return nav.level === 'products' && hasGroups(nav.catId) ? `${chemin} › ${groupLabel(nav.group)}` : chemin;
 }
 
 function toggleSearch() {
@@ -104,7 +113,8 @@ function renderGrid() {
 
   if (query.trim()) {
     const q = norm(query.trim());
-    const list = state.products.filter((p) => norm(p.name).includes(q) || norm(p.sub).includes(q));
+    const list = state.products.filter((p) => categoryAllowed(catById(p.categoryId))
+      && (norm(p.name).includes(q) || norm(p.sub).includes(q)));
     if (!list.length) {
       gridEl.append(h('div', { class: 'm-empty' }, h('div', { class: 'big' }, 'Aucun produit')));
       return;
@@ -118,6 +128,7 @@ function renderGrid() {
     return;
   }
   if (nav.level === 'products') {
+    if (!nav.group) dossiersDe(nav.catId).forEach((f) => gridEl.append(folderTile(f, () => entre(enterFamily(f.id)))));
     productsIn(nav.catId, nav.group).forEach((p) => gridEl.append(productTile(p)));
     return;
   }
@@ -132,9 +143,9 @@ function renderGrid() {
     h('div', { class: 'tt' }, t.label || 'Tuile'),
     h('div', { class: 'ts' }, t.productId ? 'Produit' : t.categoryId ? 'Famille' : ''))));
 
-  const cats = visibleCategories().filter((c) => familyProducts(c.id).length);
+  const cats = visibleCategories().filter((c) => deepProducts(c.id).length);
   cats.forEach((c) => {
-    const count = familyProducts(c.id).filter((p) => p.available !== false).length;
+    const count = deepProducts(c.id).filter((p) => p.available !== false).length;
     gridEl.append(h('button', {
       class: 'tile cat-tile', style: tileStyle(catColor(c.id)),
       onclick: () => entre(enterFamily(c.id)),

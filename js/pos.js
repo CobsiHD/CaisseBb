@@ -1,6 +1,7 @@
 // pos.js — utilitaires partagés des écrans à tuiles (Accueil + Commande).
 import { h, clear } from './ui.js';
 import { state } from './state.js';
+import { ancestors } from './dossiers.js';
 
 export const CAT_COLORS = {
   'cocktails': '#F0B94A', 'shooters': '#C9A8F2', 'vins': '#EC93A6',
@@ -11,8 +12,11 @@ export const CAT_COLORS = {
 export const TILE_COLORS = ['#F0B94A', '#E8D27A', '#F2986A', '#EC93A6', '#C9A8F2', '#8DB8F2', '#A9D4E8', '#5CC8A8', '#B9D86E', '#3A404B'];
 const DEFAUT = '#8DB8F2';
 // Couleur d'une famille : couleur choisie sur la famille, sinon défaut par id, sinon générique.
-export const catColor = (id) =>
-  state.categories.find((c) => c.id === id)?.color || CAT_COLORS[id] || DEFAUT;
+// Un dossier sans couleur prend celle de son parent.
+export const catColor = (id) => {
+  for (const c of ancestors(id).reverse()) if (c.color || CAT_COLORS[c.id]) return c.color || CAT_COLORS[c.id];
+  return CAT_COLORS[id] || DEFAUT;
+};
 
 // Une tuile est un aplat de couleur : son texte doit rester lisible quelle que
 // soit la teinte choisie (les couleurs sombres posées avant le changement de

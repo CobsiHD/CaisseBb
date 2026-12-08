@@ -200,7 +200,8 @@ const TOURS = {
     { el: () => byText('.home-screen .pos-bar .chip', 'Édition'), title: 'Organiser l\'écran', text: ['Le bouton « ✎ Édition » permet de ranger les tuiles. Voyons ce qu\'il propose.'] },
     { scene: 'homeEdit', el: '.home-screen .tile-grid', optional: true, title: 'Déplacer une tuile', text: ['En édition, glisse une tuile vers une case : sur une case vide elle se déplace, sur une autre tuile elles s\'échangent. La disposition est partagée par tous les iPads.'] },
     { scene: 'homeEdit', el: () => $$('.home-screen .add-tile'), optional: true, title: 'Nouvelle famille, nouvelle tuile', text: ['« Nouvelle famille » crée une catégorie (nom, couleur, envoi en cuisine). « Nouvelle tuile » pose un raccourci vers un produit ou une famille.',
-      'Dans une famille, toujours en édition, « Nouvelle touche » crée un produit rapidement et toucher un produit permet de corriger son nom et son prix.'] },
+      'Dans une famille, toujours en édition, « Nouvelle touche » crée un produit rapidement et toucher un produit permet de corriger son nom et son prix.',
+      '« Nouveau dossier » range des touches les unes dans les autres (Spiritueux › Gin › Hendrick\'s) : glisse une touche sur un dossier pour l\'y ranger. Ce qu\'un dossier demande après chaque touche (diluant, tonic…) vaut pour tout ce qu\'il contient.'] },
     { scene: 'homeEdit', el: () => byText('.home-screen .pos-bar .chip', 'Terminer'), optional: true, title: 'Terminer', text: ['« ✓ Terminer » quitte l\'édition. On le fait pour toi à la fin du tuto.'] },
   ],
 

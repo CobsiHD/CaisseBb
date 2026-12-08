@@ -7,10 +7,12 @@ import { isTableType } from './elements.js';
 import { catColor, colorPicker, paginate, tileStyle } from './pos.js';
 import {
   familyProducts, enterFamily, matches, prodColor, productTileParts, groupPage, crumbs, classFields,
+  childFolders, deepProducts, folderTile,
 } from './rangement.js';
+import { canMoveInto, descendantIds, treeOrder, inheritedRefs, rootIdOf, catById } from './dossiers.js';
 import { unsentCount, hasCuisineLines, printTicket } from './kitchen.js';
 import { addProductToItems } from './note.js';
-import { groupsEditor, optionLabel } from './options.js';
+import { groupsEditor, optionLabel, library } from './options.js';
 import { visibleCategories, tileAllowed, slotSetting } from './profile.js';
 
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
@@ -154,7 +156,7 @@ function renderGroups() {
   const cat = state.categories.find((c) => c.id === nav.catId);
   rightEl.append(h('div', { class: 'pos-bar' },
     crumbs(nav, go), h('div', { class: 'spacer' }),
-    editMode && cat ? h('button', { class: 'chip', onclick: () => editCategory(cat) }, '✎ Famille') : null,
+    editMode && cat ? h('button', { class: 'chip', onclick: () => editCategory(cat) }, cat.parent ? '✎ Dossier' : '✎ Famille') : null,
     boutonEdition()));
   rightEl.append(groupPage(nav.catId, (g) => go({ level: 'products', catId: nav.catId, group: g, page: 0 })));
 }
@@ -172,7 +174,7 @@ function renderCats() {
   // Ce qui a droit à une case, et comment le dessiner.
   const rendus = new Map();
   for (const c of visibleCategories()) {
-    const dedans = familyProducts(c.id);
+    const dedans = deepProducts(c.id);           // ses dossiers compris
     if (!dedans.length && !editMode) continue;   // en service : on masque les familles vides
     const count = dedans.filter((p) => p.available !== false).length;
     rendus.set(slotKey('cat', c.id), () => h('button', { class: 'tile cat-tile', style: tileStyle(catColor(c.id)),
@@ -227,7 +229,7 @@ function renderProducts() {
 
   rightEl.append(h('div', { class: 'pos-bar' },
     crumbs(nav, go), h('div', { class: 'spacer' }),
-    editMode && cat ? h('button', { class: 'chip', onclick: () => editCategory(cat) }, '✎ Famille') : null,
+    editMode && cat ? h('button', { class: 'chip', onclick: () => editCategory(cat) }, cat.parent ? '✎ Dossier' : '✎ Famille') : null,
     boutonEdition(),
     pager));
 
@@ -237,14 +239,27 @@ function renderProducts() {
   // Les places valent pour la famille entière, jamais pour la vue filtrée : une
   // rangement ne montre qu'une partie des touches, et si on enregistrait
   // d'après elle, les places des touches masquées seraient écrasées.
+  // Les dossiers d'abord : sans place enregistrée, ils prennent les premières
+  // cases. Un dossier vide ne se montre qu'en édition, comme une famille vide.
+  const dossiers = nav.group ? [] : childFolders(nav.catId)
+    .filter((f) => editMode || deepProducts(f.id).length);
+  const parDossier = new Map(dossiers.map((f) => [slotKey('cat', f.id), f]));
   const parCle = new Map(all.map((p) => [slotKey('prod', p.id), p]));
-  const cases = placeTiles([...parCle.keys()], savedSlots());
+  const cases = placeTiles([...parDossier.keys(), ...parCle.keys()], savedSlots());
   // Vue filtrée : on resserre, il n'y a pas de case vide où viser.
   const visibles = nav.group ? new Set(all.filter((p) => matches(p, nav.group)).map((p) => slotKey('prod', p.id))) : null;
 
   const tiles = [];
   cases.forEach((key, i) => {
     if (!key) { if (!visibles) tiles.push(trou(i, editMode)); return; }
+    if (parDossier.has(key)) {
+      const f = parDossier.get(key);
+      const el = folderTile(f, editMode ? null : () => go(enterFamily(f.id)),
+        { dataset: { slot: String(i), folder: f.id } }, editMode);
+      if (editMode) enableSlotDrag(el, key, i, cases);
+      tiles.push(el);
+      return;
+    }
     if (visibles && !visibles.has(key)) return;
     const p = parCle.get(key);
     const el = h('button', { class: `tile prod-tile ${p.available === false ? 'unavail' : ''}`,
@@ -262,6 +277,10 @@ function renderProducts() {
     if (!visibles) tiles.splice(cases.length, 0, trou(cases.length, true));
     tiles.push(h('button', { class: 'tile add-tile', onclick: () => editTouch(null) },
       h('div', { class: 'plus' }, '＋'), h('div', { class: 'ts' }, 'Nouvelle touche')));
+    if (!nav.group) {
+      tiles.push(h('button', { class: 'tile add-tile', onclick: () => editCategory(null, nav.catId) },
+        h('div', { class: 'plus' }, '＋'), h('div', { class: 'ts' }, 'Nouveau dossier')));
+    }
   }
   paginate(grid, tiles, pager, nav);
 }
@@ -329,6 +348,8 @@ function enableSlotDrag(btn, key, index, cases) {
 
       if (!moved) { tapEnEdition(key); return; }
       if (!cible) return;
+      // Lâchée sur un dossier, la touche y entre ; ailleurs, elle change de case.
+      if (cible.dataset.folder) { await rangerDans(key, cible.dataset.folder); renderRight(); return; }
       const vers = Number(cible.dataset.slot);
       if (!Number.isInteger(vers) || vers === index) return;
       await saveGrid(swapSlots(cases, index, vers));
@@ -339,6 +360,34 @@ function enableSlotDrag(btn, key, index, cases) {
     btn.addEventListener('pointerup', onUp);
     btn.addEventListener('pointercancel', onUp);
   });
+}
+
+// Range une touche (ou un dossier) dans un dossier. Sa place dans la grille
+// qu'elle quitte ne veut plus rien dire : elle prendra la première case libre
+// du dossier.
+async function rangerDans(key, folderId) {
+  const i = key.indexOf(':');
+  const kind = key.slice(0, i), id = key.slice(i + 1);
+  const dossier = catById(folderId);
+  if (!dossier) return;
+  if (kind === 'prod') {
+    const p = state.products.find((x) => x.id === id);
+    if (!p) return;
+    // Montrée ici par « aussi dans », elle déménage ce lien-là, pas sa fiche.
+    const obj = p.categoryId === nav.catId || !(p.aussi || []).includes(nav.catId)
+      ? { ...p, categoryId: folderId }
+      : { ...p, aussi: p.aussi.map((x) => (x === nav.catId ? folderId : x)) };
+    await store.put('products', obj);
+  } else if (kind === 'cat') {
+    const c = catById(id);
+    if (!c || !canMoveInto(id, folderId)) { toast('Un dossier ne peut pas entrer dans lui-même'); return; }
+    await store.put('categories', { ...c, parent: folderId });
+  } else return;
+  const { [key]: _, ...reste } = savedSlots();
+  state.settings[slotSetting()] = reste;
+  await store.setSetting(slotSetting(), reste);
+  await reloadCatalog();
+  toast(`Rangé dans ${dossier.name}`);
 }
 
 // En édition, toucher une tuile l'ouvre pour la modifier : la famille par son
@@ -390,50 +439,106 @@ async function sendToTable() {
   }
 }
 
-// ── Édition d'une famille (touche « Famille ») ───────────────
-async function editCategory(cat) {
+// ── Édition d'une famille ou d'un dossier ────────────────────
+// Une famille est une tuile de l'accueil ; un dossier vit dans une famille (ou
+// dans un autre dossier). Les deux portent un nom, une couleur et leurs
+// enchaînements : les sous-familles partagées demandées après chaque touche
+// rangée dedans, à tous les étages en dessous.
+async function editCategory(cat, parentId = null) {
   const isNew = !cat;
-  cat = cat || { name: '', color: '#4FA3C7' };
-  const name = h('input', { class: 'input', value: cat.name || '', placeholder: 'ex. Cocktails, Softs…' });
-  const picker = colorPicker(cat.color || catColor(cat.id));
+  cat = cat || { name: '', color: '', parent: parentId || undefined };
+  const dossier = !!cat.parent;
+  const name = h('input', { class: 'input', value: cat.name || '', placeholder: dossier ? 'ex. Gin, Hendrick\'s, Pressions…' : 'ex. Cocktails, Softs…' });
+  const picker = colorPicker(cat.color || catColor(cat.parent || cat.id));
 
   const cuisine = h('input', { type: 'checkbox', checked: !!cat.cuisine });
   const au22 = h('input', { type: 'checkbox', checked: !!cat.au22 });
+
+  // Où ranger le dossier : n'importe où dans sa famille, jamais en lui-même.
+  let parentSel = null;
+  if (dossier) {
+    const racine = rootIdOf(cat.parent);
+    const interdits = cat.id ? descendantIds(cat.id) : [];
+    parentSel = h('select', { class: 'input' },
+      treeOrder().filter(({ cat: c }) => rootIdOf(c.id) === racine && !interdits.includes(c.id))
+        .map(({ cat: c, depth }) => h('option', { value: c.id, selected: c.id === cat.parent },
+          `${'\u00a0\u00a0\u00a0'.repeat(depth)}${depth ? '› ' : ''}${c.name}`)));
+  }
+
+  // Enchaînements : une pastille par sous-famille partagée.
+  const choisis = new Set((cat.optionGroups || []).map((g) => g?.ref).filter(Boolean));
+  const chaine = h('div', { class: 'opt-toggle' }, library().map((g) => {
+    const b = h('button', { class: `chip ${choisis.has(g.id) ? 'active' : ''}`, type: 'button', onclick: () => {
+      if (choisis.has(g.id)) choisis.delete(g.id); else choisis.add(g.id);
+      b.classList.toggle('active', choisis.has(g.id));
+    } }, g.name);
+    return b;
+  }));
+
   const body = h('div', { class: 'modal-body', style: 'padding:0' },
-    field('Nom de la famille', name),
+    field(dossier ? 'Nom du dossier' : 'Nom de la famille', name),
+    parentSel ? field('Rangé dans', parentSel) : null,
     field('Couleur', picker.el),
-    h('label', { class: 'switch' }, cuisine, h('span', { class: 'track' }),
+    field(dossier ? 'Après chaque touche de ce dossier, demander' : 'Après chaque touche de cette famille, demander',
+      h('div', {}, chaine, h('div', { class: 'faint', style: 'font-size:12px; margin-top:6px' },
+        'Vaut pour toutes les touches rangées dedans, sous-dossiers compris, et pour celles ajoutées plus tard.'))),
+    dossier ? null : h('label', { class: 'switch' }, cuisine, h('span', { class: 'track' }),
       h('span', { class: 'muted' }, 'Bouffe — envoyer les commandes en cuisine')),
-    h('label', { class: 'switch' }, au22, h('span', { class: 'track' }),
+    dossier ? null : h('label', { class: 'switch' }, au22, h('span', { class: 'track' }),
       h('span', { class: 'muted' }, 'Disponible au 22 — visible sur les iPads en profil « Le 22 »')));
 
+  const quoi = dossier ? 'le dossier' : 'la famille';
   const actions = [{ label: 'Annuler', value: null }, { label: isNew ? 'Créer' : 'Enregistrer', kind: 'primary', value: 'save' }];
   if (!isNew) actions.unshift({ label: 'Supprimer', kind: 'danger', value: 'del' });
-  const v = await modal({ title: isNew ? 'Nouvelle famille' : 'Modifier la famille', body, actions });
+  const v = await modal({ title: isNew ? (dossier ? 'Nouveau dossier' : 'Nouvelle famille') : `Modifier ${quoi}`, body, actions });
 
   if (v === 'del') {
-    const count = state.products.filter((p) => p.categoryId === cat.id).length;
-    if (count) { toast(`Videz d'abord ses ${count} touche(s)`); return; }
-    if (await confirmDialog(`Supprimer la famille « ${cat.name} » ?`, { okLabel: 'Supprimer', danger: true })) {
-      await store.del('categories', cat.id); await reloadCatalog(); nav = { level: 'cats', catId: null, group: null, page: 0 }; renderRight(); toast('Famille supprimée');
+    const touches = state.products.filter((p) => p.categoryId === cat.id);
+    const sous = childFolders(cat.id);
+    if (!dossier) {
+      if (touches.length || sous.length) { toast(`Videz d'abord ses ${touches.length + sous.length} touche(s) et dossier(s)`); return; }
+      if (!(await confirmDialog(`Supprimer la famille « ${cat.name} » ?`, { okLabel: 'Supprimer', danger: true }))) return;
+    } else {
+      // Supprimer un dossier ne perd rien : ce qu'il contenait remonte d'un étage.
+      const parent = catById(cat.parent);
+      const n = touches.length + sous.length;
+      const msg = n ? `Supprimer le dossier « ${cat.name} » ? Ses ${n} touche(s) et dossier(s) remontent dans « ${parent?.name || 'sa famille'} ».`
+        : `Supprimer le dossier « ${cat.name} » ?`;
+      if (!(await confirmDialog(msg, { okLabel: 'Supprimer', danger: true }))) return;
+      if (touches.length) await store.bulkPut('products', touches.map((p) => ({ ...p, categoryId: cat.parent })));
+      const liens = state.products.filter((p) => (p.aussi || []).includes(cat.id));
+      if (liens.length) await store.bulkPut('products', liens.map((p) => ({ ...p, aussi: p.aussi.map((x) => (x === cat.id ? cat.parent : x)) })));
+      if (sous.length) await store.bulkPut('categories', sous.map((c) => ({ ...c, parent: cat.parent })));
     }
+    await store.del('categories', cat.id);
+    await reloadCatalog();
+    nav = dossier ? { level: 'products', catId: cat.parent, group: null, page: 0 } : { level: 'cats', catId: null, group: null, page: 0 };
+    renderRight();
+    toast(dossier ? 'Dossier supprimé' : 'Famille supprimée');
     return;
   }
   if (v !== 'save') return;
   if (!name.value.trim()) { toast('Le nom est requis'); return; }
 
-  let newId = null;
+  const optionGroups = [...choisis].map((ref) => ({ ref }));
+  const champs = { name: name.value.trim(), color: picker.get(), optionGroups };
+  if (dossier) champs.parent = parentSel?.value || cat.parent;
+  else Object.assign(champs, { cuisine: cuisine.checked, au22: au22.checked });
+
   if (isNew) {
-    newId = slug(name.value); // id unique
+    let newId = dossier ? `${cat.parent}-${slug(name.value)}` : slug(name.value);
     while (state.categories.some((c) => c.id === newId)) newId += '-2';
-    await store.put('categories', { id: newId, name: name.value.trim(), color: picker.get(), cuisine: cuisine.checked, au22: au22.checked, order: state.categories.length });
+    await store.put('categories', { id: newId, ...champs, order: state.categories.length });
+    await reloadCatalog();
+    // Une famille neuve s'ouvre pour y ajouter des touches ; un dossier neuf
+    // reste sous les yeux, prêt à recevoir les touches qu'on y glisse.
+    if (!dossier) nav = { level: 'products', catId: newId, group: null, page: 0 };
   } else {
-    await store.put('categories', { ...cat, name: name.value.trim(), color: picker.get(), cuisine: cuisine.checked, au22: au22.checked });
+    await store.put('categories', { ...cat, ...champs });
+    await reloadCatalog();
   }
-  await reloadCatalog();
-  if (newId) nav = { level: 'products', catId: newId, group: null, page: 0 }; // on entre dans la famille pour y ajouter des touches
   renderRight();
-  toast(isNew ? 'Famille créée' : 'Famille enregistrée');
+  toast(isNew ? (dossier ? 'Dossier créé' : 'Famille créée') : (dossier ? 'Dossier enregistré' : 'Famille enregistrée'));
 }
 
 // ── Édition d'une touche (produit) ───────────────────────────
@@ -456,8 +561,23 @@ async function editTouch(product) {
   // sans passer par l'onglet Produits.
   const groups = groupsEditor(product);
 
+  // Ranger dans : la famille ou n'importe lequel de ses dossiers.
+  const racine = rootIdOf(catId);
+  const rangeSel = h('select', { class: 'input' },
+    treeOrder().filter(({ cat: c }) => rootIdOf(c.id) === racine)
+      .map(({ cat: c, depth }) => h('option', { value: c.id, selected: c.id === catId },
+        `${'\u00a0\u00a0\u00a0'.repeat(depth)}${depth ? '› ' : ''}${c.name}`)));
+
+  // Ce que les dossiers au-dessus enchaînent, et la case pour s'en passer.
+  const herites = inheritedRefs({ ...product, heritage: true })
+    .map((r) => library().find((g) => g.id === r.ref)?.name).filter(Boolean);
+  const heritage = h('input', { type: 'checkbox', checked: product.heritage !== false });
+
   const body = h('div', { class: 'modal-body', style: 'padding:0' },
     field('Nom de la touche', name),
+    field('Ranger dans', rangeSel),
+    herites.length ? h('label', { class: 'switch' }, heritage, h('span', { class: 'track' }),
+      h('span', { class: 'muted' }, `Demander aussi ce qu'enchaîne son dossier : ${herites.join(', ')}`)) : null,
     field(multi ? 'Prix (1er format)' : 'Prix', price),
     multi ? h('div', { class: 'faint', style: 'font-size:12px; margin:-4px 0 6px' }, 'Plusieurs formats : gérez-les dans l\'onglet Produits.') : null,
     rangement.el,
@@ -486,12 +606,19 @@ async function editTouch(product) {
   // La couleur n'est retenue que si on l'a vraiment choisie : laissée telle
   // quelle, la touche continue de suivre son alcool ou sa famille.
   const choisie = picker.get();
-  const obj = { ...product, name: name.value.trim(), categoryId: catId, variants,
+  const obj = { ...product, name: name.value.trim(), categoryId: rangeSel.value || catId, variants,
     color: !product.color && choisie === couleurAuto ? '' : choisie,
     ...rangement.get(),
     options: [], optionGroups: groups.get() };
-  if (isNew) { obj.id = `${catId}-${slug(name.value)}-${state.products.length}`; obj.order = state.products.length; }
+  if (herites.length && !heritage.checked) obj.heritage = false; else delete obj.heritage;
+  if (isNew) { obj.id = `${rootIdOf(catId)}-${slug(name.value)}-${state.products.length}`; obj.order = state.products.length; }
   await store.put('products', obj);
+  // Changée de dossier, elle oublie sa case : elle valait dans l'autre grille.
+  if (!isNew && obj.categoryId !== product.categoryId && slotKey('prod', obj.id) in savedSlots()) {
+    const { [slotKey('prod', obj.id)]: _, ...reste } = savedSlots();
+    state.settings[slotSetting()] = reste;
+    await store.setSetting(slotSetting(), reste);
+  }
   await reloadCatalog(); renderRight();
   toast(isNew ? 'Touche créée' : 'Touche enregistrée');
 }
@@ -552,7 +679,7 @@ async function editTile(tile) {
       h('button', { class: 'chip', onclick: closePicker }, '‹ Retour')));
     const grid = pickerGrid();
     for (const c of visibleCategories()) {
-      const count = familyProducts(c.id).length;
+      const count = deepProducts(c.id).length;
       if (!count) continue;
       grid.append(h('button', { class: 'tile cat-tile', style: tileStyle(catColor(c.id)), onclick: () => pickerProds(c.id) },
         h('span', { class: 'tcount' }, `${count}`), h('div', { class: 'tt' }, c.name)));
@@ -568,7 +695,7 @@ async function editTile(tile) {
     const grid = pickerGrid();
     grid.append(h('button', { class: 'tile custom-tile', style: tileStyle(catColor(cid)), onclick: () => choose({ type: 'cat', id: cid }) },
       h('div', { class: 'tt' }, 'Toute la famille'), h('div', { class: 'ts' }, cat?.name || '')));
-    for (const p of familyProducts(cid)) {
+    for (const p of deepProducts(cid)) {
       grid.append(h('button', { class: 'tile prod-tile', style: tileStyle(prodColor(p)), onclick: () => choose({ type: 'prod', id: p.id }) },
         productTileParts(p, null, cid, money)));
     }

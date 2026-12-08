@@ -12,6 +12,7 @@ import { h, clear, toast, modal, field } from './ui.js';
 import * as store from './store.js';
 import { requirePin } from './app.js';
 import { visibleCategories } from './profile.js';
+import { rootOf, rootIdOf, deepProducts } from './dossiers.js';
 import cocktails from './fiches/cocktails.js';
 import spiritueuxBruns from './fiches/spiritueux-bruns.js';
 import spiritueuxBlancs from './fiches/spiritueux-blancs.js';
@@ -53,7 +54,7 @@ export function montrerFiche(id) { selection = id; recherche = ''; famille = 'to
 export function renderFiches(container) {
   clear(container);
   const cats = visibleCategories().filter((c) => state.products.some((p) => p.categoryId === c.id));
-  const catDe = (p) => state.categories.find((c) => c.id === p.categoryId);
+  const catDe = (p) => rootOf(p.categoryId);
 
   const input = h('input', {
     class: 'input fi-search', type: 'search', value: recherche,
@@ -89,7 +90,7 @@ export function renderFiches(container) {
     let n = 0;
     for (const cat of cats) {
       if (famille !== 'tout' && famille !== cat.id) continue;
-      const prods = state.products.filter((p) => p.categoryId === cat.id
+      const prods = state.products.filter((p) => rootIdOf(p.categoryId) === cat.id
         && mots.every((m) => texteCherchable(p, cat).includes(m)));
       let sousTitre = null;
       for (const p of prods) {
@@ -206,8 +207,8 @@ function altRow(p) {
     const raison = h('input', { class: 'input', value: v[0] || '', placeholder: 'Pourquoi (ex. Plus sec)' });
     const sel = h('select', { class: 'input' },
       h('option', { value: '' }, '— Produit —'),
-      state.categories.map((c) => h('optgroup', { label: c.name },
-        state.products.filter((x) => x.categoryId === c.id && x.id !== p.id)
+      state.categories.filter((c) => !c.parent).map((c) => h('optgroup', { label: c.name },
+        deepProducts(c.id).filter((x) => x.id !== p.id)
           .map((x) => h('option', { value: x.name, selected: x.name === v[1] }, x.name)))));
     return { el: h('div', { class: 'row' }, raison, sel),
       get: () => (sel.value ? [raison.value.trim() || 'Aussi', sel.value] : null) };

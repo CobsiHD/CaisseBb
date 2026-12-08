@@ -11,6 +11,7 @@
 // déduit du volume réel de la recette et pas d'un 8 écrit en dur — un shot de
 // 5 cl ne donne pas huit verres dans une 33 cl, et le classeur doit dire vrai.
 import { state } from './state.js';
+import { treeOrder } from './dossiers.js';
 import { h, clear } from './ui.js';
 
 const BOUTEILLES = [
@@ -137,7 +138,7 @@ export function renderRecettes(container) {
     return;
   }
 
-  for (const cat of state.categories) {
+  for (const { cat } of treeOrder()) {
     const prods = toutes.filter((p) => p.categoryId === cat.id);
     if (!prods.length) continue;
     const unite = PREMIXABLES.get(cat.id);

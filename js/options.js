@@ -8,6 +8,7 @@
 import { h, clear, modal, field, toast } from './ui.js';
 import { state, money, reloadCatalog } from './state.js';
 import * as store from './store.js';
+import { inheritedRefs } from './dossiers.js';
 
 // ── Modèle ───────────────────────────────────────────────────
 // product.optionGroups = [{ name, multi, required, count, repeat, choices: [{ label, delta }] }]
@@ -83,14 +84,37 @@ export function productGroups(product) {
   return groups.filter((g) => g.name && g.choices.length);
 }
 
+/**
+ * Ce qu'on demande VRAIMENT quand la touche arrive sur la note : ses propres
+ * sous-familles, puis les enchaînements hérités de son dossier et de ses
+ * parents (Spiritueux › Gin → Tonic). L'éditeur, lui, ne montre que les
+ * siennes : un héritage ne s'enregistre pas dans la fiche.
+ */
+export function servedGroups(product) {
+  const propres = productGroups(product);
+  const herites = [];
+  for (const { ref } of inheritedRefs(product)) {
+    if (propres.some((g) => g.ref === ref)) continue;   // déjà sur la touche
+    const lib = libraryGroup(ref);
+    if (!lib) continue;
+    const g = normalize(lib, ref);
+    if (g.name && g.choices.length && !propres.some((x) => x.name === g.name)) herites.push(g);
+  }
+  return [...herites, ...propres];
+}
+
 // Combien de produits portent cette sous-famille partagée ? Sert à prévenir
 // avant de la modifier ou de la supprimer.
 export function libraryUsage(id) {
-  return (state.products || []).filter((p) =>
+  const touches = (state.products || []).filter((p) =>
     (p.optionGroups || []).some((g) => g?.ref === id)).length;
+  // Un dossier qui l'enchaîne compte aussi : le modifier change toutes ses touches.
+  const dossiers = (state.categories || []).filter((c) =>
+    (c.optionGroups || []).some((g) => g?.ref === id)).length;
+  return touches + dossiers;
 }
 
-export function hasGroups(product) { return productGroups(product).length > 0; }
+export function hasGroups(product) { return servedGroups(product).length > 0; }
 
 // Signature d'une liste d'options : deux lignes qui se ressemblent doivent
 // fusionner (2× Frites sauce curry), deux lignes différentes rester séparées.
@@ -117,7 +141,7 @@ const hintFor = (g) => (g.count ? `${g.count} ${g.repeat ? 'à répartir' : 'au 
 // Réutilisé à l'ajout d'un produit et dans l'édition d'une ligne.
 // Renvoie { el, get(), missing() }.
 export function groupsPicker(product, preselected = []) {
-  const groups = productGroups(product);
+  const groups = servedGroups(product);
   // Une quantité par choix retenu, zéro pour les autres. Un groupe ordinaire
   // n'y met jamais que des 1 : cocher, c'est prendre une fois.
   const chosen = new Map(groups.map((g) => [g.name, new Map(

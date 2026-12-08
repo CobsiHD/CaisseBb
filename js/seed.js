@@ -8,7 +8,7 @@
 import { classeCocktail } from './classement.js';
 import { CATEGORIES_22, OPTION_GROUPS_22, PRODUCTS_22 } from './carte22.js';
 
-export const CATALOG_REV = 20;
+export const CATALOG_REV = 21;
 
 export const CATEGORIES = [
   {

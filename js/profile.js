@@ -12,6 +12,7 @@
 // de ce qu'on voit, il n'y a pas de seconde règle cachée.
 import { state } from './state.js';
 import { isMobileUI } from './uimode.js';
+import { rootOf } from './dossiers.js';
 
 const KEY = 'bb-profile';
 
@@ -65,8 +66,10 @@ export function tabAllowed(view) {
  * familles cochées « Disponible au 22 » — les siennes, et la Cuisine partagée.
  */
 export function categoryAllowed(cat) {
-  if (profile().allCategories) return !cat?.seul22;
-  return !!cat?.au22;
+  // Un dossier suit la famille de l'accueil où il est rangé.
+  const racine = cat?.parent ? rootOf(cat.id) : cat;
+  if (profile().allCategories) return !racine?.seul22;
+  return !!racine?.au22;
 }
 
 /** Une tuile perso ne sort que là où l'on vend ce qu'elle ouvre. */
@@ -86,7 +89,7 @@ export function slotSetting() {
   return profile().allCategories ? 'homeSlots' : 'homeSlots-22';
 }
 
-/** Les familles à proposer sur les pavés de touches de cet appareil. */
+/** Les familles à proposer sur les pavés de touches de cet appareil (sans leurs dossiers). */
 export function visibleCategories() {
-  return state.categories.filter(categoryAllowed);
+  return state.categories.filter((c) => !c.parent && categoryAllowed(c));
 }

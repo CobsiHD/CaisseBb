@@ -7,6 +7,7 @@ import { state, emit, productById, lineUnit, lineTotal, lineBilledQty } from './
 import * as store from './store.js';
 import { senderLabel } from './profile.js';
 import { optionLabel } from './options.js';
+import { catCuisine, rootIdOf } from './dossiers.js';
 
 export const STATUS = {
   nouveau:  { label: 'Pas pris',  next: 'en-cours', nextLabel: 'Je prends' },
@@ -29,7 +30,7 @@ export function serviceDayStart(now = Date.now()) {
 export function isCuisineProduct(product) {
   if (!product) return false;
   if (typeof product.cuisine === 'boolean') return product.cuisine;
-  return !!state.categories.find((c) => c.id === product.categoryId)?.cuisine;
+  return catCuisine(product.categoryId);
 }
 
 // Les produits qui partent en cuisine, dans l'ordre de la carte : c'est le pavé
@@ -268,7 +269,7 @@ export function tauxTva(item) {
   const cat = state.categories.find((c) => c.id === p?.categoryId);
   if (Number(cat?.tva) > 0) return Number(cat.tva);
   if (p?.type === 'Sans alcool' || /^sans alcool$/i.test(item.sub || '')) return 10;
-  if (FAMILLES_A_10.includes(p?.categoryId) || cat?.cuisine) return 10;
+  if (p && (FAMILLES_A_10.includes(rootIdOf(p.categoryId)) || catCuisine(p.categoryId))) return 10;
   return 20;
 }
 
