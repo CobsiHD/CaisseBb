@@ -26,9 +26,10 @@ import f22Spiritueux1 from './fiches/22-spiritueux-1.js';
 import f22Spiritueux2 from './fiches/22-spiritueux-2.js';
 import f22BieresSoftsVins from './fiches/22-bieres-softs-vins.js';
 import f22BouteillesAperoBoutique from './fiches/22-bouteilles-apero-boutique.js';
+import f22Shots from './fiches/22-shots.js';
 
 const ORIGINE = { ...cocktails, ...spiritueuxBruns, ...spiritueuxBlancs, ...bieresSofts, ...vinsCuisine,
-  ...f22Cocktails, ...f22Spiritueux1, ...f22Spiritueux2, ...f22BieresSoftsVins, ...f22BouteillesAperoBoutique };
+  ...f22Cocktails, ...f22Spiritueux1, ...f22Spiritueux2, ...f22BieresSoftsVins, ...f22BouteillesAperoBoutique, ...f22Shots };
 
 export function ficheDe(p) { return p.fiche || ORIGINE[p.id] || null; }
 

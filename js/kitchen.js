@@ -249,7 +249,7 @@ export async function printBill(items, meta = {}) {
   }));
   if (!lines.length) return null;
   const total = lines.reduce((s, l) => s + l.total, 0);
-  return createTicket(lines, { ...meta, total, kind: 'addition', title: 'ADDITION' });
+  return createTicket(lines, { ...meta, total, kind: 'addition', title: meta.title || 'ADDITION' });
 }
 
 // ── Note de frais ───────────────────────────────────────────────────────────

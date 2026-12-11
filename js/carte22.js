@@ -78,6 +78,7 @@ const choix = (name, labels, { required = true, multi = false, delta = 0 } = {})
 const p2 = (a, b) => [['25cl', a], ['50cl', b]];
 const dose = (a, b, petit = '2cl', grand = '4cl') => [[petit, a], [grand, b]];
 const verre = (a, b) => [['Verre 12,5cl', a], ['Bouteille 75cl', b]];
+const shot = (x) => [['Shot', x]];
 
 const PRODUITS = {
   '22-happy-hour': {
@@ -206,6 +207,19 @@ const PRODUITS = {
       ['Shooter absinthe', [['L\'unité', 5], ['Mètre (10)', 45]], ''],
       ['Jägerbomb', 6, '', { optionGroups: ref('22-jagerbomb') }],
     ],
+    // Un shot par touche (12/2026) : le comptoir compose le mètre librement.
+    // `metre` est la part du shot dans un mètre de 10, au prix du mètre de son
+    // type (Spiritueux 36 €, Jack 30 €, Crémeux et Classiques 31 €…) : un mètre
+    // panaché coûte la somme de ses dix parts.
+    'Spiritueux': ['Chartreuse verte', 'Chartreuse jaune', 'Génépi', 'Absolut', 'Anderos', 'Cointreau', 'Limoncello']
+      .map((n) => [n, shot(4), '', { metre: 3.6 }]),
+    'Jack': ['Classic', 'Blackberry', 'Fire', 'Honey', 'Rye', 'Apple'].map((n) => [`Jack ${n}`, shot(4), '', { metre: 3 }]),
+    'Crémeux': ['Baileys', 'Baby Guinness', 'Orgasme'].map((n) => [n, shot(3.5), '', { metre: 3.1 }]),
+    'Classiques': ['Teqpaf', 'Havana', 'Get 27'].map((n) => [n, shot(3.5), '', { metre: 3.1 }]),
+    'Maison': [['Arrangé du moment', shot(2.5), 'Le shooter arrangé de la semaine', { metre: 2 }]],
+    'Absinthe': [['Absinthe', shot(5), '', { metre: 4.5 }]],
+    // Ne se touche pas : le comptoir le pose, au prix des dix shots choisis.
+    'Mètre': [['Mètre de shots', [['10 shots', 0]], 'Dix shots au choix, panachés']],
   },
 
   '22-spiritueux': {
@@ -472,6 +486,7 @@ function construire() {
         };
         if (extra.type) fiche.type = extra.type;
         if (extra.alcools) fiche.alcools = extra.alcools;
+        if (extra.metre) fiche.metre = extra.metre;
         out.push(fiche);
       }
     }

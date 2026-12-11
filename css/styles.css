@@ -1246,6 +1246,173 @@ body.mobile .tuto-foot .btn { min-height: 48px; padding-left: 16px; padding-righ
 .tk-line.c22-flash { animation: c22flash 1.2s ease-out; }
 @keyframes c22flash { from { background: rgba(240,185,74,.28); } to { background: transparent; } }
 
+/* ── Comptoir du 22 en cards (12/2026) ── */
+.c22-head { display: flex; align-items: center; gap: 10px; flex: none; min-height: 52px; flex-wrap: wrap; }
+.c22-head .spacer { flex: 1; }
+.c22-title { font-family: var(--display); font-weight: 700; font-size: 30px; letter-spacing: .02em; text-transform: uppercase; line-height: 1; }
+.c22-head .c22-search { flex: 1 1 220px; max-width: 420px; height: 48px; }
+.c22-back { height: 48px; }
+.c22-dot { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.c22-seg { display: flex; padding: 4px; border-radius: 12px; background: var(--ink-1); border: 1px solid var(--line-2); flex: none; }
+.c22-seg button { height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; }
+.c22-seg button.on { background: var(--brass); color: var(--ink); }
+.c22-seg button:disabled { opacity: .4; }
+.c22-edit { height: 48px; font-weight: 800; }
+.c22-edit.on { background: var(--brass); border-color: var(--brass); color: var(--ink); }
+
+.c22-home { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+.c22-hometile {
+  display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding: 14px 16px;
+  border: 0; border-radius: 16px; background: var(--c); color: var(--ct); cursor: pointer; font: inherit; min-height: 96px;
+}
+.c22-hometile .c22-nm { font-size: 28px; }
+.c22-hometile small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.c22-hometile:active { filter: brightness(.92); }
+.c22-hometile.sel { box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--text); }
+
+.c22-page {
+  flex: 1; min-height: 0; display: grid; gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr));
+}
+.c22-card {
+  min-height: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 5px;
+  background: var(--ink-1); border-radius: 14px; padding: 6px 7px 7px;
+}
+.c22-page.edit .c22-card { box-shadow: 0 0 0 1px var(--line-2); }
+.c22-card.sel { box-shadow: 0 0 0 2px var(--text) !important; }
+.c22-card.grise { opacity: .3; }
+.c22-card.trop { box-shadow: 0 0 0 2px var(--encaisser) !important; }
+.c22-card.trop .inf { color: var(--encaisser); }
+.c22-card-h {
+  flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 0 3px;
+  border: 0; background: transparent; color: var(--text); text-align: left; font: inherit; cursor: default;
+}
+.c22-page.edit .c22-card-h { cursor: pointer; }
+.c22-card-h .nm { font-family: var(--display); font-weight: 700; font-size: 16px; line-height: 1.1; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c22-card-h .inf { font-size: 12px; font-weight: 800; color: var(--brass-soft); white-space: nowrap; }
+.c22-card-b {
+  position: relative;
+  flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); grid-auto-rows: 50px; gap: 5px; align-content: start;
+}
+.c22-card-b .c22-tile, .c22-ranger-b .c22-tile { border-radius: 10px; }
+.c22-card-b .c22-one { padding: 5px 7px; gap: 2px; }
+.c22-card-b .c22-nm, .c22-ranger-b .c22-nm { font-family: var(--ui); text-transform: none; font-size: 13px; font-weight: 800; line-height: 1.05;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.c22-card-b .c22-tile > .c22-nm { padding: 4px 7px 0; font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.c22-card-b .c22-foot small { font-size: 10px; }
+.c22-card-b .c22-foot b { font-size: 12.5px; }
+.c22-card-b .c22-foot small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.c22-card-b .c22-foot b { white-space: nowrap; }
+.c22-card-b .c22-var small { font-size: 9px; line-height: 1; }
+.c22-card-b .c22-var b { font-size: 12px; line-height: 1.1; }
+.c22-card-b .c22-vars { margin: 2px 3px 3px; border: 0; gap: 3px; min-height: 0; }
+.c22-card-b .c22-var { border-radius: 7px; background: rgba(16,18,22,.13); }
+.c22-card-b .c22-var + .c22-var { border-left: 0; }
+.c22-card-b .c22-badge { top: 3px; right: 3px; min-width: 21px; height: 21px; font-size: 12px; padding: 0 5px; }
+.c22-badge[hidden] { display: none !important; }
+.c22-tile.sel { box-shadow: 0 0 0 3px var(--ink), 0 0 0 5px var(--text); }
+.c22-folder {
+  flex: 1; display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding: 12px 14px;
+  border: 0; border-radius: 11px; background: var(--c); color: var(--ct); font: inherit; cursor: pointer;
+}
+.c22-folder small { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.c22-folder .c22-nm { font-size: 30px; line-height: .95; }
+.c22-card.dossier { padding: 0; }
+.c22-plus {
+  border-radius: 10px; border: 1px dashed var(--c); background: transparent; color: var(--c);
+  font: inherit; font-weight: 800; font-size: 13px; cursor: pointer;
+}
+.c22-vide {
+  border-radius: 12px; border: 1px dashed var(--line-2); background: transparent; color: var(--faint);
+  font-size: 24px; font-weight: 700; cursor: pointer;
+}
+
+.c22-insp {
+  flex: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; min-height: 56px; box-sizing: border-box;
+  border-radius: 14px; background: var(--ink-1); border: 1px solid var(--brass); font-size: 13px;
+}
+.c22-insp .spacer { flex: 1; }
+.c22-insp .btn-sm { min-height: 38px; }
+.c22-insp-nom { width: 170px; height: 40px; }
+.c22-insp-p { font-size: 15px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c22-danger { color: var(--encaisser); border-color: var(--encaisser); background: transparent; }
+
+.c22-metre {
+  flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-radius: 14px; background: var(--ink-1); border: 1px solid #C9A8F2;
+}
+.c22-metre-t { width: 150px; flex: none; display: grid; gap: 2px; }
+.c22-metre-t b { font-size: 15px; }
+.c22-metre-t small { color: var(--brass-soft); font-weight: 700; font-size: 12px; }
+.c22-metre-cases { flex: 1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.c22-metre-case {
+  height: 36px; border-radius: 7px; background: var(--ink-3); color: var(--faint); font-size: 10px; font-weight: 800;
+  display: grid; place-items: center; text-align: center; line-height: 1; overflow: hidden; padding: 0 2px;
+}
+.c22-metre-case.on { background: #C9A8F2; color: var(--ink); }
+
+.c22-ranger { flex: none; display: grid; gap: 6px; padding: 8px 10px; border-radius: 14px; border: 1px dashed var(--brass); }
+.c22-ranger-t { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--brass-soft); }
+.c22-ranger-b { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); grid-auto-rows: 50px; gap: 5px; max-height: 106px; overflow-y: auto; }
+
+/* Ticket du 22 */
+.c22-lctl { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.c22-lctl .faint { font-size: 12px; flex: 1; }
+.c22-retirer { color: var(--encaisser); }
+.c22-foot-t { display: grid; gap: 8px; }
+.c22-total { display: flex; justify-content: space-between; align-items: baseline; }
+.c22-total span { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.c22-total b { font-size: 34px; font-variant-numeric: tabular-nums; }
+.c22-print {
+  min-height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  background: var(--brass); border-color: var(--brass); color: var(--ink);
+  font-family: var(--display); font-size: 28px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em;
+}
+.c22-print small { font-family: var(--ui); font-size: 12px; font-weight: 800; letter-spacing: .06em; opacity: .75; }
+.c22-print:disabled { opacity: .45; }
+
+/* Diviser la note */
+.c22-ov { position: absolute; inset: 0; z-index: 40; background: rgba(8,9,12,.72); display: grid; place-items: center; padding: 20px; }
+.c22-ov[hidden] { display: none !important; }
+.c22-ov-card {
+  width: min(980px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
+  background: var(--ink-1); border: 1px solid var(--line-2); border-radius: 20px; padding: 16px 18px; box-shadow: var(--shadow);
+}
+.c22-ov-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.c22-ov-head .spacer { flex: 1; }
+.c22-ov-alerte { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(242,135,123,.12); color: var(--encaisser); font-weight: 700; }
+.c22-div { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.c22-div-col { min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--ink-2); }
+.c22-div-col.part { background: rgba(240,185,74,.08); border: 1px solid rgba(240,185,74,.35); }
+.c22-div-t { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.c22-div-t b { font-size: 22px; color: var(--text); letter-spacing: 0; }
+.c22-div-t small { font-size: 11px; color: var(--faint); letter-spacing: .04em; text-transform: none; font-weight: 600; }
+.c22-div-list { flex: 1; min-height: 140px; max-height: 46vh; overflow-y: auto; display: grid; align-content: start; gap: 6px; }
+.c22-div-l {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; text-align: left;
+  border-radius: 10px; border: 1px solid var(--line-2); background: var(--ink-1); color: var(--text); font: inherit; cursor: pointer;
+}
+.c22-div-l .q { font-weight: 800; color: var(--brass-soft); min-width: 30px; }
+.c22-div-l .n { flex: 1; min-width: 0; font-weight: 700; display: grid; }
+.c22-div-l .n small { color: var(--muted); font-weight: 600; font-size: 12px; }
+.c22-div-l .p { font-variant-numeric: tabular-nums; font-weight: 700; }
+.c22-div-l .go { color: var(--faint); font-size: 20px; font-weight: 800; }
+.c22-div-l.in { border-color: rgba(240,185,74,.5); }
+.c22-div-aide { font-size: 12px; }
+.c22-div-tot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line-2); }
+.c22-div-tot span { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--brass-soft); }
+.c22-div-tot b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.c22-payee { font-weight: 800; background: var(--libre); border-color: var(--libre); color: var(--ink); }
+.c22-payee:disabled { opacity: .4; }
+.c22-egal { display: grid; justify-items: center; gap: 14px; padding: 20px 0 10px; }
+.c22-egal-n { display: flex; align-items: center; gap: 14px; font-weight: 700; }
+.c22-egal-n b { font-size: 34px; min-width: 50px; text-align: center; }
+.c22-egal-n .btn { width: 56px; height: 56px; font-size: 24px; }
+.c22-egal-part { display: grid; justify-items: center; }
+.c22-egal-part small { font-size: 14px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--brass-soft); }
+.c22-egal-part b { font-size: 64px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+
 /* ── Ménage du 22 (menage22.js) ── */
 .mg22-qui { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 18px 0; }
 .mg22-sec-ouverture .mg-sec-title { color: var(--libre); }

@@ -570,6 +570,7 @@ const MIGRATIONS = [
   { rev: 19, run: lookLikeFlowers },
   { rev: 20, run: carteDu22 },
   { rev: 21, run: dossiersDu22 },
+  { rev: 22, run: carteDu22 },   // un shot par touche et le mètre libre : ne pose que les touches qui manquent
 ].filter((m) => m.rev <= CATALOG_REV);
 
 // Applique ce qui manque. À appeler une fois la synchro tentée : avant, les
