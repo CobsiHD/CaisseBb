@@ -13,14 +13,22 @@ import * as store from './store.js';
 import { requirePin } from './app.js';
 import { visibleCategories } from './profile.js';
 import { rootOf, rootIdOf, deepProducts } from './dossiers.js';
+import { editProduct } from './catalog.js';
 import cocktails from './fiches/cocktails.js';
 import spiritueuxBruns from './fiches/spiritueux-bruns.js';
 import spiritueuxBlancs from './fiches/spiritueux-blancs.js';
 import bieresSofts from './fiches/bieres-softs.js';
 import vinsCuisine from './fiches/vins-cuisine.js';
 import SAVEURS, { CRITERES } from './fiches/saveurs.js';
+// Les fiches du 22, une par produit de sa carte (ids « 22-… »).
+import f22Cocktails from './fiches/22-cocktails.js';
+import f22Spiritueux1 from './fiches/22-spiritueux-1.js';
+import f22Spiritueux2 from './fiches/22-spiritueux-2.js';
+import f22BieresSoftsVins from './fiches/22-bieres-softs-vins.js';
+import f22BouteillesAperoBoutique from './fiches/22-bouteilles-apero-boutique.js';
 
-const ORIGINE = { ...cocktails, ...spiritueuxBruns, ...spiritueuxBlancs, ...bieresSofts, ...vinsCuisine };
+const ORIGINE = { ...cocktails, ...spiritueuxBruns, ...spiritueuxBlancs, ...bieresSofts, ...vinsCuisine,
+  ...f22Cocktails, ...f22Spiritueux1, ...f22Spiritueux2, ...f22BieresSoftsVins, ...f22BouteillesAperoBoutique };
 
 export function ficheDe(p) { return p.fiche || ORIGINE[p.id] || null; }
 
@@ -51,9 +59,10 @@ let famille = 'tout';
 export function montrerFiche(id) { selection = id; recherche = ''; famille = 'tout'; }
 
 /** Dessine le mode Fiches sous la barre de l'onglet. */
-export function renderFiches(container) {
+export function renderFiches(container, opts = {}) {
   clear(container);
-  const cats = visibleCategories().filter((c) => state.products.some((p) => p.categoryId === c.id));
+  // Une famille rangée en dossiers (Spiritueux › Gin…) n'a aucun produit en direct : on compte tout ce qu'elle contient.
+  const cats = visibleCategories().filter((c) => deepProducts(c.id).length);
   const catDe = (p) => rootOf(p.categoryId);
 
   const input = h('input', {
@@ -80,7 +89,7 @@ export function renderFiches(container) {
     selection = p?.id || null;
     liste.querySelectorAll('.fi-item').forEach((el) => el.classList.toggle('on', el.dataset.id === selection));
     ecran.classList.toggle('detail', !!p);       // téléphone : la fiche prend l'écran
-    dessinerFiche(panneau, p, { choisir, rafraichir: () => renderFiches(container) });
+    dessinerFiche(panneau, p, { choisir, rafraichir: () => renderFiches(container, opts), gestion: opts.gestion });
     panneau.scrollTop = 0;
   }
 
@@ -102,6 +111,9 @@ export function renderFiches(container) {
           dataset: { id: p.id },
           onclick: () => choisir(p),
         },
+        opts.gestion ? h('span', { class: 'fi-rupt', role: 'button',
+          onclick: async (e) => { e.stopPropagation(); await basculerDispo(p); renderFiches(container, opts); },
+        }, p.available === false ? 'Réactiver' : 'Rupture') : null,
         h('span', { class: 'n' }, p.name, h('i', { class: `fi-dot ${f ? '' : 'vide'}`, title: f ? 'Fiche remplie' : 'Pas encore de fiche' })),
         h('span', { class: 'p' }, prixCourt(p)),
         h('span', { class: 's' }, f?.tags?.length ? f.tags.slice(0, 4).join(' · ') : (p.desc || '—'))));
@@ -117,7 +129,7 @@ export function renderFiches(container) {
   else dessinerFiche(panneau, null, {});
 }
 
-function dessinerFiche(panneau, p, { choisir, rafraichir }) {
+function dessinerFiche(panneau, p, { choisir, rafraichir, gestion = false }) {
   clear(panneau);
   if (!p) {
     panneau.append(h('div', { class: 'empty' },
@@ -128,15 +140,24 @@ function dessinerFiche(panneau, p, { choisir, rafraichir }) {
   const cat = state.categories.find((c) => c.id === p.categoryId);
   const f = ficheDe(p);
   const retour = h('button', { class: 'btn btn-ghost fi-retour', onclick: () => choisir(null) }, '← Liste');
-  const modifier = h('button', { class: 'btn', onclick: () => editerFiche(p, rafraichir) },
-    f ? '✏️ Modifier la fiche' : '✏️ Rédiger la fiche', state.settings.pin ? ' 🔒' : '');
+  const boutonFiche = h('button', { class: 'btn', onclick: () => editerFiche(p, rafraichir) },
+    f ? '✏️ Modifier la fiche' : '✏️ Rédiger la fiche', state.settings.pin && !gestion ? ' 🔒' : '');
+  // En gestion (le 22) : le même panneau fixe le prix, les formats, la famille,
+  // les choix demandés, et peut reprendre la fiche du même produit au Bluebird.
+  const modele = !f ? ficheBluebird(p) : null;
+  const modifier = gestion ? [
+    h('button', { class: 'btn btn-primary', onclick: () => editProduct(p, (x) => { if (!x) choisir(null); rafraichir(); }) }, '⚙︎ Prix, formats, famille, choix'),
+    boutonFiche,
+    modele ? h('button', { class: 'btn', onclick: () => reprendreFiche(p, modele, rafraichir) }, `↺ Reprendre la fiche du Bluebird (${modele.name})`) : null,
+    h('button', { class: 'btn btn-ghost', onclick: async () => { await basculerDispo(p); rafraichir(); } }, p.available === false ? 'Réactiver' : 'Mettre en rupture'),
+  ] : boutonFiche;
 
   const tete = h('div', { class: 'fi-head' },
     h('div', {},
       h('div', { class: 'fi-fam' }, [cat?.name, p.sub].filter(Boolean).join(' · ')),
       h('h1', {}, p.name),
       h('div', { class: 'fi-badges' },
-        p.happyHour ? h('span', { class: 'badge hh' }, '1+1 Bluebird’s Hour') : null,
+        p.happyHour && !p.id.startsWith('22-') ? h('span', { class: 'badge hh' }, '1+1 Bluebird’s Hour') : null,
         p.available === false ? h('span', { class: 'badge off' }, 'Rupture') : null,
         f?.verifier ? h('span', { class: 'badge fi-verif', title: 'Un fait de la fiche reste à confirmer' }, 'À vérifier') : null)),
     h('div', { class: 'fi-prix' }, p.variants.map((v) => h('div', {}, v.label ? h('small', {}, v.label) : null, money(v.price)))));
@@ -224,7 +245,7 @@ function infoRow(v = []) {
 }
 
 async function editerFiche(p, rafraichir) {
-  if (state.settings.pin && !(await requirePin('Modifier une fiche'))) return;
+  if (state.settings.pin && !p.id.startsWith('22-') && !(await requirePin('Modifier une fiche'))) return;
   const f = ficheDe(p) || {};
   const pitch = h('textarea', { class: 'input fi-ed-pitch', rows: 3, placeholder: '2 ou 3 phrases : ce que c’est, le goût, pour qui.' });
   pitch.value = f.pitch || '';
@@ -268,4 +289,30 @@ async function editerFiche(p, rafraichir) {
   await reloadCatalog();
   rafraichir();
   toast(v === 'origine' ? 'Fiche d’origine remise' : 'Fiche enregistrée');
+}
+
+// ── Gestion (écran Produits du 22) ───────────────────────────
+async function basculerDispo(p) {
+  await store.put('products', { ...p, available: p.available === false });
+  await reloadCatalog();
+  toast(p.available === false ? `${p.name} de nouveau disponible` : `${p.name} en rupture`);
+}
+
+// Le même produit côté Bluebird, s'il a une fiche : même nom, accents et
+// casse ignorés, ou nom de l'un contenu dans l'autre (« Kraken » / « Kraken Black Spiced »).
+function ficheBluebird(p) {
+  const n = norm(p.name);
+  if (n.length < 3) return null;
+  const autres = state.products.filter((x) => !x.id.startsWith('22-') && x.id !== p.id && ficheDe(x));
+  return autres.find((x) => norm(x.name) === n)
+    || autres.find((x) => norm(x.name).length >= 4 && (n.includes(norm(x.name)) || norm(x.name).includes(n))) || null;
+}
+
+async function reprendreFiche(p, modele, rafraichir) {
+  // Reprise marquée « à vérifier » : le verre, le prix ou la recette du 22
+  // peuvent différer de ceux du Bluebird.
+  await store.put('products', { ...p, fiche: { ...structuredClone(ficheDe(modele)), verifier: true } });
+  await reloadCatalog();
+  rafraichir();
+  toast('Fiche reprise du Bluebird · à relire');
 }

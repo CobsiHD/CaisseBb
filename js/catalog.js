@@ -5,7 +5,7 @@ import { h, clear, toast, modal, field, confirmDialog } from './ui.js';
 import * as store from './store.js';
 import { requirePin } from './app.js';
 import { colorPicker } from './pos.js';
-import { SLOT_SETTINGS } from './profile.js';
+import { SLOT_SETTINGS, profileId } from './profile.js';
 import { treeOrder, catPath } from './dossiers.js';
 import { isCuisineProduct } from './kitchen.js';
 import { groupsEditor, manageLibrary } from './options.js';
@@ -23,6 +23,9 @@ let mode = 'fiches';
 let gestionOuverte = false;
 
 export function renderCatalog(container) {
+  // Au 22, fiches et gestion ne font qu'un écran : on lit la fiche, et le
+  // même panneau sert à fixer le prix, les formats, la famille (sous PIN).
+  if (profileId() === '22') return renderProduits22(container);
   mode = 'fiches';
   gestionOuverte = false;
   return dessiner(container);
@@ -68,7 +71,7 @@ function renderGestion(container, seg) {
     seg,
     h('div', { class: 'spacer' }),
     h('button', { class: 'btn', onclick: async () => { await manageLibrary(); dessiner(container); } }, '🔗 Sous-familles'),
-    h('button', { class: 'btn btn-primary', onclick: () => editProduct(null, container) }, '＋ Nouveau produit'),
+    h('button', { class: 'btn btn-primary', onclick: () => editProduct(null, () => dessiner(container)) }, '＋ Nouveau produit'),
   ));
 
   const wrap = h('div', { class: 'catalog' });
@@ -98,7 +101,7 @@ function renderRow(p, container) {
     h('div', { class: 'prices' }, prices),
     h('div', { class: 'row', style: 'flex:0 0 auto; gap:6px' },
       h('button', { class: 'btn btn-sm btn-ghost', onclick: () => toggleAvail(p, container) }, p.available ? 'Rupture' : 'Réactiver'),
-      h('button', { class: 'btn btn-sm', onclick: () => editProduct(p, container) }, 'Modifier')),
+      h('button', { class: 'btn btn-sm', onclick: () => editProduct(p, () => dessiner(container)) }, 'Modifier')),
   );
 }
 
@@ -251,9 +254,9 @@ function recipeEditor(p) {
   };
 }
 
-async function editProduct(p, container) {
+export async function editProduct(p, apres = () => {}, { famille = null } = {}) {
   const isNew = !p;
-  p = p || { name: '', categoryId: state.categories[0]?.id || '__new__', sub: '', variants: [{ label: '', price: 0 }], options: [], happyHour: false, available: true, desc: '' };
+  p = p || { name: '', categoryId: famille || state.categories[0]?.id || '__new__', sub: '', variants: [{ label: '', price: 0 }], options: [], happyHour: false, available: true, desc: '' };
 
   const name = h('input', { class: 'input', value: p.name, placeholder: 'Nom du produit' });
   const catSel = h('select', { class: 'input', onchange: () => { newCatWrap.hidden = catSel.value !== '__new__'; } },
@@ -296,7 +299,8 @@ async function editProduct(p, container) {
     field('Formats & prix', h('div', {}, variantsBox, addVariant)),
     field('Sous-choix demandés à l\'ajout (sauce, parfum, cuisson…)', groups.el),
     field('Recette du bar (lue depuis l\'onglet Carte)', recipe.el),
-    h('label', { class: 'switch' }, hh, h('span', { class: 'track' }), h('span', { class: 'muted' }, 'Éligible Bluebird\'s Hour (1+1)')),
+    // Le 22 n'a pas de 1+1 : son happy hour est un prix réduit, posé dans les formats.
+    profileId() === '22' ? null : h('label', { class: 'switch' }, hh, h('span', { class: 'track' }), h('span', { class: 'muted' }, 'Éligible Bluebird\'s Hour (1+1)')),
     h('label', { class: 'switch' }, avail, h('span', { class: 'track' }), h('span', { class: 'muted' }, 'Disponible')),
     h('label', { class: 'switch' }, cuisine, h('span', { class: 'track' }), h('span', { class: 'muted' }, 'Bon de cuisine (part au Bluebird)')),
     h('label', { class: 'switch' }, printRecipe, h('span', { class: 'track' }), h('span', { class: 'muted' }, 'Recette imprimée sur le bon')),
@@ -309,7 +313,7 @@ async function editProduct(p, container) {
 
   if (v === 'del') {
     if (await confirmDialog(`Supprimer « ${p.name} » du catalogue ?`, { okLabel: 'Supprimer', danger: true })) {
-      await store.del('products', p.id); await reloadCatalog(); dessiner(container); toast('Produit supprimé');
+      await store.del('products', p.id); await reloadCatalog(); apres(null); toast('Produit supprimé');
     }
     return;
   }
@@ -360,6 +364,27 @@ async function editProduct(p, container) {
     }
   }
   await reloadCatalog();
-  dessiner(container);
+  apres(obj);
   toast(isNew ? 'Produit créé' : 'Produit enregistré');
+}
+
+// ── Produits du 22 : fiches et gestion dans le même écran ────
+let gestion22 = false;
+function renderProduits22(container) {
+  clear(container);
+  const corps = h('div', { class: 'fi-body' });
+  const refaire = () => renderProduits22(container);
+  const ouvrir = async () => {
+    if (state.settings.pin && !(await requirePin('Gestion des produits'))) return;
+    gestion22 = true; refaire();
+  };
+  container.append(h('div', { class: 'fi-screen' },
+    h('div', { class: 'viewbar' }, h('h2', {}, 'Produits'), h('div', { class: 'spacer' }),
+      gestion22 ? [
+        h('button', { class: 'btn btn-sm', onclick: async () => { await manageLibrary(); refaire(); } }, '🔗 Sous-familles de choix'),
+        h('button', { class: 'btn btn-sm btn-primary', onclick: () => editProduct(null, (p) => { if (p) montrerFiche(p.id); refaire(); }, { famille: state.categories.find((c) => c.au22 && !c.parent)?.id }) }, '＋ Nouveau produit'),
+        h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { gestion22 = false; refaire(); } }, '✓ Terminer'),
+      ] : h('button', { class: 'btn btn-sm', onclick: ouvrir }, state.settings.pin ? '🔒 Gérer' : '✎ Gérer')),
+    corps));
+  renderFiches(corps, { gestion: gestion22 });
 }

@@ -15,7 +15,10 @@ import { renderReglages } from './reglages.js';
 import { notifyNewTickets, newTicketCount } from './kitchen.js';
 import { initCloud } from './cloud.js';
 import { runMigrations } from './migrations.js';
-import { tabAllowed } from './profile.js';
+import { tabAllowed, profileId } from './profile.js';
+import { renderComptoir22 } from './comptoir22.js';
+import { renderMenage22, menage22EnRetard } from './menage22.js';
+import { renderPlanning } from './planning.js';
 import { mountMobileShell } from './mobile/shell.js';
 import { isMobileUI } from './uimode.js';
 import { MOBILE_VIEWS, MOBILE_HOME_VIEW } from './mobile/views.js';
@@ -23,15 +26,19 @@ import { isListMode } from './mobile/mfloor.js';
 import { unlock } from './gate.js';
 import { tutoView, tutoOn, setTutoOn, mountHelp, startParcours } from './tuto.js';
 
+// Le profil se lit à chaque dessin : changer de profil dans les Réglages
+// bascule l'écran sans recharger l'appli.
+const au22 = () => profileId() === '22';
 const PAD_VIEWS = {
-  home: renderHome,
+  home: (c) => (au22() ? renderComptoir22(c) : renderHome(c)),
+  planning: renderPlanning,
   floor: renderFloor,
   menu: renderMenu,
   recettes: renderRecettes,
   catalog: renderCatalog,
   dashboard: renderDashboard,
   cuisine: renderCuisine,
-  menage: renderMenage,
+  menage: (c) => (au22() ? renderMenage22(c) : renderMenage(c)),
 };
 
 // L'iPad garde son écran paysage ; le téléphone a ses propres vues Salle et
@@ -109,7 +116,7 @@ function refreshCuisineBadge() {
 
 // Pastille de l'onglet Ménage : tâches des jours précédents encore à faire.
 function refreshMenageBadge() {
-  const n = menageEnRetard();
+  const n = au22() ? menage22EnRetard() : menageEnRetard();
   document.querySelectorAll('.tab[data-view="menage"]').forEach((tab) => {
     tab.dataset.badge = n > 0 ? String(n) : '';
     tab.classList.toggle('has-badge', n > 0);

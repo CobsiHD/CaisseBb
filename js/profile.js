@@ -22,18 +22,19 @@ export const PROFILES = [
     label: 'Bluebird',
     hint: 'Tous les onglets, toutes les familles du Bluebird.',
     // null = aucun filtrage.
-    tabs: null,
+    // Le planning est celui de l'équipe du 22 : le Bluebird ne le montre pas.
+    tabs: ['home', 'floor', 'menu', 'recettes', 'catalog', 'cuisine', 'menage', 'dashboard'],
     allCategories: true,
   },
   {
     id: '22',
     label: 'Le 22',
-    hint: 'Comptoir, Salle (iPad seulement) et Cuisine. La carte du 22 et les familles cochées « Disponible au 22 ».',
-    tabs: ['home', 'floor', 'cuisine'],
+    hint: 'Comptoir, Salle (iPad seulement), Cuisine, Ménage, Planning et Produits. La carte du 22 et les familles cochées « Disponible au 22 ».',
+    tabs: ['home', 'floor', 'cuisine', 'menage', 'planning', 'catalog'],
     // Au 22 le téléphone sert au comptoir : on compose, on imprime, on envoie
     // en cuisine. La salle — plan et tables — reste sur l'iPad, où elle est
     // lisible ; sur un écran de 5 pouces elle ne faisait qu'encombrer.
-    phoneTabs: ['home', 'cuisine'],
+    phoneTabs: ['home', 'cuisine', 'menage', 'planning'],
     allCategories: false,
   },
 ];

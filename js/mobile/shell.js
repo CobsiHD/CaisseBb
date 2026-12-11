@@ -62,6 +62,7 @@ const NAV = [
 
 const MORE = [
   { view: 'menage',    label: 'Ménage',         icon: '🧽' },
+  { view: 'planning',  label: 'Planning',       icon: '🗓' },
   { view: 'catalog',   label: 'Produits',       icon: '🏷' },
   { view: 'dashboard', label: 'Tableau de bord', icon: '📊' },
 ];

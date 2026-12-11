@@ -10,6 +10,9 @@ import { renderCatalog } from '../catalog.js';
 import { renderDashboard } from '../dashboard.js';
 import { renderCuisine } from '../cuisine.js';
 import { renderMenage } from '../menage.js';
+import { renderMenage22 } from '../menage22.js';
+import { renderPlanning } from '../planning.js';
+import { profileId } from '../profile.js';
 import { renderMFloor } from './mfloor.js';
 import { renderMHome } from './mhome.js';
 
@@ -21,7 +24,8 @@ export const MOBILE_VIEWS = {
   catalog: renderCatalog,
   dashboard: renderDashboard,
   cuisine: renderCuisine,
-  menage: renderMenage,
+  menage: (c) => (profileId() === '22' ? renderMenage22(c) : renderMenage(c)),
+  planning: renderPlanning,
 };
 
 // Sur téléphone on arrive dans la salle : c'est de là que part le service.
